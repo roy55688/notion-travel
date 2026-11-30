@@ -4,7 +4,8 @@ import test from "node:test";
 import {
   formatTripDate,
   getInitialTripDate,
-  getTicketStatusTone
+  getTicketStatusTone,
+  getTripDateSummary
 } from "./tripDisplay.js";
 
 test("票券狀態使用三種不同色系", () => {
@@ -56,6 +57,29 @@ test("跨時區與含時間的行程以裝置當地日曆日期選取", () => {
     assert.equal(getInitialTripDate(dates, "/", "2026-09-18"), dates[1]);
     assert.equal(getInitialTripDate(dates, "/2026-09-18", "2026-09-19"), dates[1]);
     assert.equal(getInitialTripDate(["2026-09-18", "2026-09-19"], "/", "2026-09-18"), "2026-09-18");
+  } finally {
+    if (originalTimeZone === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTimeZone;
+  }
+});
+
+test("日期摘要只計實際行程日，排除未分類並處理跨年", () => {
+  assert.deepEqual(getTripDateSummary(["2027-04-16", "未分類", "2027-04-12", "2027-04-12", "invalid"]), {
+    dayCount: 2, rangeLabel: "2027.04.12 — 04.16"
+  });
+  assert.deepEqual(getTripDateSummary([]), { dayCount: 0, rangeLabel: "尚無日期" });
+  assert.deepEqual(getTripDateSummary(["2027-12-31", "2028-01-02"]), {
+    dayCount: 2, rangeLabel: "2027.12.31 — 2028.01.02"
+  });
+});
+
+test("日期摘要在加拿大時區保留純日期，含時間資料按當地日曆去重", () => {
+  const originalTimeZone = process.env.TZ;
+  process.env.TZ = "America/Vancouver";
+  try {
+    assert.deepEqual(getTripDateSummary(["2026-09-18", "2026-09-18T10:00:00-07:00"]), {
+      dayCount: 1, rangeLabel: "2026.09.18"
+    });
   } finally {
     if (originalTimeZone === undefined) delete process.env.TZ;
     else process.env.TZ = originalTimeZone;

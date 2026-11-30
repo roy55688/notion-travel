@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="480" viewBox="0 0 960 480">
+  <rect width="960" height="480" fill="#e7e8de"/>
+  <circle cx="710" cy="110" r="58" fill="#d8c398"/>
+  <path d="M0 226Q180 70 360 220T690 185T960 195V480H0Z" fill="#c3ccbd"/>
+  <path d="M0 310Q220 170 400 280T750 265T960 220V480H0Z" fill="#a0b09d"/>
+  <path d="M405 480Q687 347 538 293T610 210" fill="none" stroke="#dbe2d7" stroke-width="85"/>
+  <path d="M0 437Q200 343 370 385T740 370T960 375V480H0Z" fill="#748d75"/>
+  <g fill="#596e59" stroke="#3c5345" stroke-width="4" stroke-linejoin="round">
+    <path d="M132 369V251H317V369Z" fill="#d4d3b8"/>
+    <path d="M106 253L222 184L343 253Z"/>
+    <path d="M161 281H286V368H161Z" fill="#b4baa1"/>
+    <path d="M199 256V368M250 256V368M139 295H312" fill="none"/>
+    <path d="M718 366V188H826V366Z" fill="#c7c8ac"/>
+    <path d="M700 190Q771 168 844 190M718 222H826M718 271H826" fill="none"/>
+    <path d="M733 184V143H811V184Z" fill="#b5bca1"/>
+    <path d="M715 146Q770 120 831 146M749 135V101H795V135M731 103L773 73L814 103M773 73V41" fill="none"/>
+    <path d="M754 365V314H791V365" fill="#6a795f"/>
+    <path d="M64 407V309M64 321C-7 298 41 244 64 263C125 289 111 320 64 321ZM380 401V316M380 329C324 293 363 254 382 269C443 294 429 325 380 329ZM890 397V283M889 303C822 275 870 219 891 238C955 264 941 296 889 303Z"/>
+  </g>
+  <path d="M454 378L626 348M475 393L648 361" stroke="#e5dfc4" stroke-width="7"/>
+  <path d="M480 371L488 404M533 362L541 391M587 353L594 378" stroke="#e5dfc4" stroke-width="5"/>
+  <g fill="#e6d9c1"><circle cx="140" cy="416" r="4"/><circle cx="155" cy="411" r="3"/><circle cx="659" cy="400" r="4"/><circle cx="671" cy="410" r="3"/></g>
+</svg>

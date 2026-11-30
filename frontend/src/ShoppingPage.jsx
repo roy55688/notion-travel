@@ -14,7 +14,7 @@ async function fetchShoppingItems() {
   return data;
 }
 
-function ShoppingPage({ onShowTrips, snapshot = null, onLoadFailure }) {
+function ShoppingPage({ snapshot = null, onLoadFailure }) {
   const [items, setItems] = useState([]);
   const [selectedStoreType, setSelectedStoreType] = useState(ALL_STORE_TYPES);
   const [expandedItemId, setExpandedItemId] = useState("");
@@ -88,12 +88,6 @@ function ShoppingPage({ onShowTrips, snapshot = null, onLoadFailure }) {
           <h1>我的購物清單</h1>
           <p className="subtitle">只帶走真正想買的旅行好物</p>
         </div>
-        <div className="hero-actions">
-          <button type="button" className="view-switch" onClick={onShowTrips}>
-            ✈️ 行程清單
-          </button>
-          <div className="hero-emoji" aria-hidden="true">🛍️</div>
-        </div>
       </header>
 
       {configured && <section className="shopping-toolbar" aria-label="購物清單篩選與更新">
@@ -131,7 +125,7 @@ function ShoppingPage({ onShowTrips, snapshot = null, onLoadFailure }) {
         </div>
 
         {loading && items.length === 0 && (
-          <div className="loading-card shopping-loading">購物清單載入中 🛍️</div>
+          <div className="loading-card shopping-loading" role="status">購物清單載入中…</div>
         )}
 
         {loadError && <div className="state-card state-card--error">{loadError}</div>}
@@ -168,7 +162,7 @@ function ShoppingPage({ onShowTrips, snapshot = null, onLoadFailure }) {
                     )}
                     {item.store && (
                       <span className="shopping-badge shopping-badge--store">
-                        📍 {item.store}
+                        {item.store}
                       </span>
                     )}
                   </span>

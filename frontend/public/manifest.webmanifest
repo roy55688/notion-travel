@@ -1,14 +1,14 @@
 {
-  "name": "旅行行程與購物清單",
-  "short_name": "旅行清單",
+  "name": "旅途之間｜旅行行程與購物清單",
+  "short_name": "旅途之間",
   "description": "從 Notion 同步旅行行程與待購買商品。",
   "lang": "zh-Hant-TW",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#fff8fb",
-  "theme_color": "#ff8db8",
+  "background_color": "#f8f1e7",
+  "theme_color": "#f8f1e7",
   "icons": [
     {
       "src": "/pwa-icon-192.png",

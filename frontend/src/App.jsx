@@ -154,6 +154,13 @@ function App() {
 
   return (
     <>
+      <header className="site-header">
+        <div className="site-brand"><span className="site-brand-mark" aria-hidden="true">旅</span><span>旅途之間<small>Notion Travel</small></span></div>
+        <nav className="site-nav" aria-label="主要功能">
+          <button type="button" aria-current={view === "trips" ? "page" : undefined} onClick={() => view !== "trips" && navigate("trips")}>行程清單</button>
+          <button type="button" aria-current={view === "shopping" ? "page" : undefined} onClick={() => view !== "shopping" && navigate("shopping")}>購物清單</button>
+        </nav>
+      </header>
       <section className="usage-toolbar" aria-label="使用模式">
         <div className="usage-options" role="group" aria-label="選擇使用模式">
           <button type="button" aria-pressed={mode === "online"} disabled={!ready || busy} onClick={() => mode === "online" ? returnOnline() : changeMode("online")}>連線使用</button>
@@ -167,9 +174,9 @@ function App() {
         <button type="button" disabled={busy} onClick={() => mode === "offline" ? changeMode("online") : returnOnline()}>{mode === "offline" ? "切回連線使用" : "重試線上資料"}</button>
       </aside>}
       {!ready ? <main className="page"><div className="loading-card">正在讀取使用設定…</div></main> : view === "shopping" ? (
-        <ShoppingPage key={pageKey} snapshot={snapshot} onLoadFailure={handleLoadFailure} onShowTrips={() => navigate("trips")} />
+        <ShoppingPage key={pageKey} snapshot={snapshot} onLoadFailure={handleLoadFailure} />
       ) : (
-        <TripPage key={pageKey} snapshot={snapshot} onLoadFailure={handleLoadFailure} onShowShopping={() => navigate("shopping")} />
+        <TripPage key={pageKey} snapshot={snapshot} onLoadFailure={handleLoadFailure} />
       )}
       <details className="offline-panel">
         <summary>離線使用{saved && <small>已保存</small>}</summary>

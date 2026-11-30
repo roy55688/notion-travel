@@ -145,7 +145,7 @@ async function check() {
     assert.equal((await readSaved()).savedAt, first.savedAt, "Mode switches must not replace the saved snapshot");
     stallApi = true;
     await page.goto(`${origin}/2026-10-15`);
-    await page.getByText("行程載入中 ✈️", { exact: true }).waitFor();
+    await page.getByText("行程載入中…", { exact: true }).waitFor();
     await page.getByRole("button", { name: "離線使用", exact: true }).click();
     await page.getByRole("button", { name: "Trip a v1", exact: true }).waitFor({ timeout: 5000 });
     stallApi = false;

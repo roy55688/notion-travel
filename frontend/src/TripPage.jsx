@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cachePage, getCachedPage } from "./pageCache.js";
+import TravelIllustration from "./TravelIllustration.jsx";
 import {
   EMPTY_DATE_LABEL,
   formatTripDate,
   getInitialTripDate,
-  getTicketStatusTone
+  getTicketStatusTone,
+  getTripDateSummary
 } from "./tripDisplay.js";
 
 function groupByDate(items) {
@@ -33,20 +35,20 @@ function TicketReservation({ status, reservationTime }) {
     <>
       {status && (
         <span className={`ticket-status ticket-status--${getTicketStatusTone(status)}`}>
-          🎟️ {status}
+          {status}
         </span>
       )}
 
       {reservationTime && (
         <span className="reservation-time">
-          🕒 {reservationTime}
+          預約 {reservationTime}
         </span>
       )}
     </>
   );
 }
 
-function TripPage({ onShowShopping, snapshot = null, onLoadFailure }) {
+function TripPage({ snapshot = null, onLoadFailure }) {
   const [items, setItems] = useState([]);
   const [selectedDate, setSelectedDate] = useState("");
   const [selectedItem, setSelectedItem] = useState(null);
@@ -194,6 +196,7 @@ function TripPage({ onShowShopping, snapshot = null, onLoadFailure }) {
   const dates = Object.keys(grouped).sort();
   const dayItems = [...(grouped[selectedDate] || [])]
     .sort((a, b) => (a?.order ?? 9999) - (b?.order ?? 9999));
+  const dateSummary = getTripDateSummary(dates);
 
   const detailContent = selectedItem && (
     <>
@@ -246,26 +249,26 @@ function TripPage({ onShowShopping, snapshot = null, onLoadFailure }) {
   if (loading) {
     return (
       <main className="page page--trips view-enter">
-        <div className="loading-card">行程載入中 ✈️</div>
+        <div className="loading-card" role="status">行程載入中…</div>
       </main>
     );
   }
 
   return (
     <main className="page page--trips view-enter">
-      <header className="hero">
+      {isMobile ? <h1 className="sr-only">旅行行程</h1> : <header className="hero">
         <div>
-          <p className="eyebrow">Travel Planner</p>
-          <h1>我的旅行行程</h1>
-          <p className="subtitle">從 Notion 同步，手機友善查看</p>
+          <p className="eyebrow">旅途之間・旅行日常</p>
+          <h1>把日子，<br />留給旅行。</h1>
+          <p className="subtitle">行程、筆記與喜歡的風景，都在這裡。</p>
         </div>
-        <div className="hero-actions">
-          <button type="button" className="view-switch" onClick={onShowShopping}>
-            🛍️ 購物清單
-          </button>
-          <div className="hero-emoji" aria-hidden="true">🧳</div>
-        </div>
-      </header>
+        <TravelIllustration />
+      </header>}
+      <div className="trip-summary" aria-label="旅行日期摘要">
+        <span><strong>{dateSummary.dayCount}</strong> 個行程日</span>
+        <span>{dateSummary.rangeLabel}</span>
+        <span>{items.length} 項行程</span>
+      </div>
 
       <nav className="date-tabs" ref={dateTabs} aria-label="行程日期">
         {dates.map(date => (
@@ -318,7 +321,7 @@ function TripPage({ onShowShopping, snapshot = null, onLoadFailure }) {
                     />
                     {item.mapUrl && (
                       <a href={item.mapUrl} target="_blank" rel="noreferrer">
-                        🗺️ 地圖
+                        地圖 ↗
                       </a>
                     )}
                   </div>
@@ -354,7 +357,7 @@ function TripPage({ onShowShopping, snapshot = null, onLoadFailure }) {
         {!isMobile && <aside className="detail" id="trip-detail" aria-busy={detailLoading}>
           {!selectedItem && (
             <div className="empty-detail">
-              <div className="empty-emoji">🗺️</div>
+              <span className="empty-mark" aria-hidden="true">筆記</span>
               <p>
                 點選左側的行程項目查看筆記
               </p>

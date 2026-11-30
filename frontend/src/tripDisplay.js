@@ -50,3 +50,17 @@ export function getTicketStatusTone(status) {
       return "unset";
   }
 }
+
+export function getTripDateSummary(dates = []) {
+  const calendar = new Intl.DateTimeFormat("en-CA");
+  const days = [...new Set(dates.map(value => {
+    const date = parseTripDate(value);
+    return Number.isNaN(date.getTime()) ? "" : calendar.format(date);
+  }).filter(Boolean))].sort();
+  const first = days[0];
+  const last = days.at(-1);
+  if (!first) return { dayCount: 0, rangeLabel: "尚無日期" };
+  const start = first.replaceAll("-", ".");
+  const end = (first.slice(0, 4) === last.slice(0, 4) ? last.slice(5) : last).replaceAll("-", ".");
+  return { dayCount: days.length, rangeLabel: first === last ? start : `${start} — ${end}` };
+}

@@ -1,0 +1,32 @@
+[
+  {
+    "device": "desktop",
+    "status": "pass",
+    "checks": [
+      "actual-date-summary",
+      "mobile-no-cover",
+      "compact-itinerary",
+      "responsive-320-to-1440",
+      "notes-and-images",
+      "shopping-filter",
+      "browser-back",
+      "empty-error-unconfigured"
+    ]
+  },
+  {
+    "device": "mobile",
+    "status": "pass",
+    "checks": [
+      "actual-date-summary",
+      "mobile-no-cover",
+      "compact-itinerary",
+      "responsive-320-to-1440",
+      "notes-and-images",
+      "shopping-filter",
+      "browser-back",
+      "empty-error-unconfigured",
+      "real-offline-images",
+      "cached-style-upgrade-preserves-snapshot"
+    ]
+  }
+]
