@@ -175,11 +175,15 @@ h1 { font-size: 39px; line-height: 1.45; letter-spacing: .04em; margin: 0; font-
 .offline-actions button, .offline-notice button { border: 1px solid var(--accent); border-radius: 4px; padding: 10px 13px; background: var(--surface); color: var(--accent); font-size: 12px; }
 .offline-notice { max-width: 1120px; margin: 12px auto 0; padding: 12px 14px; display: flex; align-items: center; flex-wrap: wrap; gap: 9px 14px; border: 1px solid #d5b889; border-radius: 4px; background: #f5e8ce; color: #6d502c; font-size: 12px; line-height: 1.8; }
 .offline-notice button { padding: 6px 9px; font-size: 11px; }
+.source-footer { max-width: 1120px; margin: 0 auto 28px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+.source-footer summary { min-height: 44px; padding: 14px 0; cursor: pointer; }
+.source-footer p { margin: 0 0 12px; line-height: 1.8; }
+.source-footer a { color: inherit; text-underline-offset: 3px; }
 @keyframes view-fade-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes description-open { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes refresh-spin { to { transform: rotate(360deg); } }
 @media (max-width: 1160px) {
-  .offline-panel, .offline-notice { margin-left: 20px; margin-right: 20px; }
+  .offline-panel, .offline-notice, .source-footer { margin-left: 20px; margin-right: 20px; }
 }
 @media (max-width: 760px) {
   .site-header { min-height: 66px; padding: 0 16px; }
@@ -234,6 +238,7 @@ h1 { font-size: 39px; line-height: 1.45; letter-spacing: .04em; margin: 0; font-
   .purchase-local-hint { font-size: 10px; }
   .shopping-progress-controls { margin-bottom: 17px; }
   .offline-panel { margin: 18px 16px 24px; font-size: 12px; }
+  .source-footer { margin: 0 16px 24px; }
   .offline-content p { font-size: 12px; }
   .offline-notice { margin: 10px 16px 0; font-size: 11px; padding: 10px 11px; }
   .loading-card, .state-card { padding: 20px 16px; font-size: 13px; }

@@ -210,6 +210,12 @@ function App() {
           </div>
         </div>
       </details>
+      <footer className="source-footer">
+        <details>
+          <summary>關於本站原始碼</summary>
+          <p>本站原始碼放在 <a href="https://github.com/roy55688/notion-travel" target="_blank" rel="noopener noreferrer">GitHub</a>，歡迎參考。</p>
+        </details>
+      </footer>
     </>
   );
 }
