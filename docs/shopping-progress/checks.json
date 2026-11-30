@@ -1,0 +1,36 @@
+[
+  {
+    "device": "desktop",
+    "status": "pass",
+    "checks": [
+      "separate-check-and-description",
+      "filter-counts",
+      "reload-refresh-rename",
+      "new-item",
+      "same-browser-tabs",
+      "separate-browser",
+      "reset-all-and-cancel",
+      "storage-failure",
+      "responsive"
+    ]
+  },
+  {
+    "device": "mobile",
+    "status": "pass",
+    "checks": [
+      "separate-check-and-description",
+      "filter-counts",
+      "reload-refresh-rename",
+      "new-item",
+      "same-browser-tabs",
+      "separate-browser",
+      "reset-all-and-cancel",
+      "storage-failure",
+      "responsive",
+      "offline-check-reload",
+      "download-preserves-progress",
+      "offline-reset-preserves-download",
+      "clear-download-preserves-progress"
+    ]
+  }
+]

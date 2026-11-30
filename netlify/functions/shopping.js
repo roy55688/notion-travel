@@ -16,13 +16,12 @@ export function transformShoppingItem(item = {}) {
     storeType: props["商店類型"]?.select?.name ?? "",
     store: getPlainText(props["購買商店"]?.rich_text),
     description: getPlainText(props["商品說明"]?.rich_text),
-    shouldBuy: props["是否要買"]?.checkbox === true,
-    purchased: props["已購買"]?.checkbox === true
+    shouldBuy: props["是否要買"]?.checkbox === true
   };
 }
 
-export function isPendingShoppingItem(item) {
-  return item?.shouldBuy === true && item?.purchased === false;
+export function isIncludedShoppingItem(item) {
+  return item?.shouldBuy === true;
 }
 
 export default async () => {
@@ -55,7 +54,7 @@ export default async () => {
 
     const items = results
       .map(transformShoppingItem)
-      .filter(isPendingShoppingItem);
+      .filter(isIncludedShoppingItem);
 
     return Response.json(items, {
       headers: {
