@@ -30,11 +30,34 @@ test("純日期在加拿大時區不會往前偏移一天", () => {
   }
 });
 
-test("依網址日期、今天、第一天的順序選擇初始行程", () => {
+test("有效網址日期優先，其餘依今天與旅程起訖選擇", () => {
   const dates = ["2026-09-08", "2026-09-09"];
 
   assert.equal(getInitialTripDate(dates, "/2026-09-09", "2026-09-08"), "2026-09-09");
   assert.equal(getInitialTripDate(dates, "/", "2026-09-09"), "2026-09-09");
-  assert.equal(getInitialTripDate(dates, "/2026-09-10", "2026-09-09"), "2026-09-08");
-  assert.equal(getInitialTripDate(dates, "/", "2026-09-10"), "2026-09-08");
+  assert.equal(getInitialTripDate(dates, "/2026-09-10", "2026-09-09"), "2026-09-09");
+  assert.equal(getInitialTripDate(dates, "/", "2026-09-10"), "2026-09-09");
+  assert.equal(getInitialTripDate(dates, "/", "2026-09-07"), "2026-09-08");
+});
+
+test("日期有間隔時只選實際行程日，未分類不影響起訖", () => {
+  const dates = ["未分類", "2026-09-10", "2026-09-08"];
+  assert.equal(getInitialTripDate(dates, "/", "2026-09-09"), "2026-09-10");
+  assert.equal(getInitialTripDate(dates, "/", "2026-09-11"), "2026-09-10");
+  assert.equal(getInitialTripDate(["未分類"], "/", "2026-09-09"), "未分類");
+  assert.equal(getInitialTripDate([], "/", "2026-09-09"), "");
+});
+
+test("跨時區與含時間的行程以裝置當地日曆日期選取", () => {
+  const originalTimeZone = process.env.TZ;
+  process.env.TZ = "America/Vancouver";
+  try {
+    const dates = ["2026-09-17", "2026-09-18T10:00:00-07:00", "2026-09-19"];
+    assert.equal(getInitialTripDate(dates, "/", "2026-09-18"), dates[1]);
+    assert.equal(getInitialTripDate(dates, "/2026-09-18", "2026-09-19"), dates[1]);
+    assert.equal(getInitialTripDate(["2026-09-18", "2026-09-19"], "/", "2026-09-18"), "2026-09-18");
+  } finally {
+    if (originalTimeZone === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTimeZone;
+  }
 });

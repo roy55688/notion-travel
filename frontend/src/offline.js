@@ -1,6 +1,22 @@
 const STORE = "notion-travel-offline-v1";
 const SNAPSHOT_URL = "/__offline__/snapshot";
 const DOWNLOAD_PREFIX = "notion-travel-download-";
+const MODE_URL = "/__offline__/mode";
+
+export async function readUsageMode() {
+  if (!("caches" in globalThis)) return "online";
+  const response = await (await caches.open(STORE)).match(MODE_URL);
+  return response && await response.json() === "offline" ? "offline" : "online";
+}
+
+export async function writeUsageMode(mode) {
+  if (!("caches" in globalThis)) {
+    if (mode === "offline") throw new Error("此瀏覽器無法保存離線設定");
+    return;
+  }
+  const store = await caches.open(STORE);
+  await store.put(MODE_URL, Response.json(mode));
+}
 
 export async function readSnapshot() {
   if (!("caches" in globalThis)) return null;
@@ -16,6 +32,7 @@ export async function readSnapshot() {
 
 export async function clearSnapshot() {
   const store = await caches.open(STORE);
+  await store.delete(MODE_URL);
   await store.delete(SNAPSHOT_URL);
   const names = await caches.keys();
   await Promise.all(names.filter(name => name.startsWith(DOWNLOAD_PREFIX)).map(name => caches.delete(name)));

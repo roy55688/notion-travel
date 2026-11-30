@@ -47,36 +47,57 @@ self.addEventListener("fetch", event => {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
-        .then(response => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put("/", copy));
-          return response;
-        })
-        .catch(() => savedResource("/"))
+      (async () => {
+        if (await prefersOffline(request)) return savedResource("/");
+        return fetch(request)
+          .then(response => {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put("/", copy));
+            return response;
+          })
+          .catch(() => savedResource("/"));
+      })()
     );
     return;
   }
 
   event.respondWith(
-    fetch(request)
-      .then(response => {
-        if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-        }
-        return response;
-      })
-      .catch(() => savedResource(request))
+    (async () => {
+      if (await prefersOffline(request)) return savedResource(request);
+      return fetch(request)
+        .then(response => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => savedResource(request));
+    })()
   );
 });
 
 async function savedResource(request) {
+  // Keep the current app controls available when the downloaded snapshot is older.
+  const shell = await (await caches.open(CACHE_NAME)).match(request);
+  if (shell) return shell;
   const pointer = await (await caches.open("notion-travel-offline-v1")).match("/__offline__/snapshot");
   if (pointer) {
     const snapshot = await pointer.json();
     const saved = await (await caches.open(snapshot.cacheName)).match(request);
     if (saved) return saved;
   }
-  return (await (await caches.open(CACHE_NAME)).match(request)) || Response.error();
+  return Response.error();
+}
+
+async function prefersOffline(request) {
+  // Explicit downloads must still reach the network while browsing a saved version.
+  if (request.mode !== "navigate" && request.cache === "reload") return false;
+  try {
+    const store = await caches.open("notion-travel-offline-v1");
+    const mode = await store.match("/__offline__/mode");
+    return Boolean(mode && await mode.json() === "offline" && await store.match("/__offline__/snapshot"));
+  } catch {
+    return false;
+  }
 }

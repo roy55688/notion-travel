@@ -17,6 +17,17 @@ function groupByDate(items) {
   }, {});
 }
 
+function centerSelectedDate(tabs) {
+  const selected = tabs?.querySelector(".active");
+  if (!selected) return;
+  const container = tabs.getBoundingClientRect();
+  const button = selected.getBoundingClientRect();
+  tabs.scrollTo({
+    left: tabs.scrollLeft + button.left - container.left - (tabs.clientWidth - button.width) / 2,
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+  });
+}
+
 function TicketReservation({ status, reservationTime }) {
   return (
     <>
@@ -46,6 +57,19 @@ function TripPage({ onShowShopping, snapshot = null, onLoadFailure }) {
   const [loadError, setLoadError] = useState("");
   const [isMobile, setIsMobile] = useState(() => window.matchMedia("(max-width: 760px)").matches);
   const detailRequest = useRef(0);
+  const dateTabs = useRef(null);
+
+  useEffect(() => () => { detailRequest.current++; }, []);
+
+  useEffect(() => {
+    const tabs = dateTabs.current;
+    if (!tabs) return undefined;
+    const centerSelected = () => centerSelectedDate(tabs);
+    centerSelected();
+    const observer = new ResizeObserver(centerSelected);
+    observer.observe(tabs);
+    return () => observer.disconnect();
+  }, [selectedDate, loading]);
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 760px)");
@@ -243,12 +267,14 @@ function TripPage({ onShowShopping, snapshot = null, onLoadFailure }) {
         </div>
       </header>
 
-      <nav className="date-tabs">
+      <nav className="date-tabs" ref={dateTabs} aria-label="行程日期">
         {dates.map(date => (
           <button
             key={date}
             className={date === selectedDate ? "active" : ""}
+            aria-current={date === selectedDate ? "date" : undefined}
             onClick={() => {
+              if (date === selectedDate) centerSelectedDate(dateTabs.current);
               detailRequest.current++;
               setSelectedDate(date);
               setSelectedItem(null);

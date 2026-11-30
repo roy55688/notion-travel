@@ -12,7 +12,10 @@ async function check() {
   let failImage = false;
   let shoppingEnabled = true;
   let workerVersion = 0;
+  let stallNetwork = false;
+  let stallApi = false;
   const requests = [];
+  const networkRequests = [];
   const imageServer = http.createServer((req, res) => {
     res.writeHead(failImage ? 404 : 200, { "Content-Type": failImage ? "text/html" : "image/svg+xml", "Cache-Control": "no-store" });
     res.end(failImage ? "Image not found" : '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60"><rect width="80" height="60" fill="pink"/></svg>');
@@ -25,8 +28,11 @@ async function check() {
   }));
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://localhost");
+    networkRequests.push(url.pathname);
+    if (stallNetwork && url.pathname !== "/sw.js") return;
     if (url.pathname.startsWith("/.netlify/functions/")) {
       requests.push(req.url);
+      if (stallApi) return;
       res.setHeader("Content-Type", "application/json");
       res.setHeader("Cache-Control", "no-store");
       if (failApi || (failNote && url.pathname.endsWith("/page") && url.searchParams.get("id") === "b")) {
@@ -69,7 +75,7 @@ async function check() {
     await page.emulateMedia({ reducedMotion: "reduce" });
     page.on("pageerror", error => console.error("Browser error:", error.message));
     page.setDefaultTimeout(15000);
-    await page.goto(origin);
+    await page.goto(`${origin}/2026-10-15`);
     await page.getByRole("button", { name: "Trip a v1", exact: true }).waitFor();
     const openOffline = async () => {
       const panel = page.locator("details.offline-panel");
@@ -81,6 +87,8 @@ async function check() {
     assert.ok(panelBounds.y >= mainBounds.y + mainBounds.height, "Offline controls must stay below the main content");
     assert.ok(panelBounds.height < 65, "Collapsed controls must occupy only a small row");
     assert.equal(await page.getByRole("button", { name: "儲存供離線使用", exact: true }).isVisible(), false);
+    assert.equal(await page.getByRole("button", { name: "離線使用", exact: true }).isDisabled(), true);
+    assert.equal(await page.getByRole("button", { name: "連線使用", exact: true }).getAttribute("aria-pressed"), "true");
     await page.screenshot({ path: path.join(require("node:os").tmpdir(), "notion-travel-collapsed.png"), fullPage: true });
     await openOffline();
     assert.equal(requests.some(url => url.includes("/page?")), false, "Normal browsing must keep notes lazy");
@@ -104,6 +112,46 @@ async function check() {
       await changed;
     });
     assert.equal((await readSaved()).savedAt, first.savedAt, "A worker update must preserve saved data");
+
+    await page.getByRole("button", { name: "離線使用", exact: true }).click();
+    await page.getByText("目前使用離線版本", { exact: true }).waitFor();
+    stallNetwork = true;
+    const beforeOffline = networkRequests.length;
+    await page.close();
+    page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    await page.goto(`${origin}/2026-10-16`, { waitUntil: "load", timeout: 5000 });
+    await page.getByRole("button", { name: "Trip b v1", exact: true }).waitFor();
+    assert.equal(await page.getByRole("button", { name: "離線使用", exact: true }).getAttribute("aria-pressed"), "true");
+    assert.equal(await page.evaluate(() => navigator.onLine), true, "Weak-network case must still report online");
+    await page.getByRole("button", { name: "Trip b v1", exact: true }).click();
+    await page.getByText("Note b v1", { exact: true }).waitFor();
+    await page.waitForFunction(() => document.querySelector(".content-image")?.naturalWidth > 0);
+    await page.reload({ waitUntil: "load", timeout: 5000 });
+    await page.getByRole("button", { name: "Trip b v1", exact: true }).waitFor();
+    await context.setOffline(true);
+    await context.setOffline(false);
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await page.getByRole("button", { name: /購物清單/ }).click();
+    await page.getByRole("button", { name: /Shopping v1/ }).waitFor();
+    assert.deepEqual(networkRequests.slice(beforeOffline).filter(url => url !== "/sw.js"), [], "Saved mode must not wait for navigation, assets or APIs even when navigator.onLine is true");
+    stallNetwork = false;
+    version = 2;
+    await page.getByRole("button", { name: "連線使用", exact: true }).click();
+    await page.getByRole("button", { name: /Shopping v2/ }).waitFor();
+    await page.reload();
+    await page.getByRole("button", { name: /Shopping v2/ }).waitFor();
+    assert.equal(await page.getByRole("button", { name: "連線使用", exact: true }).getAttribute("aria-pressed"), "true");
+    assert.equal((await readSaved()).savedAt, first.savedAt, "Mode switches must not replace the saved snapshot");
+    stallApi = true;
+    await page.goto(`${origin}/2026-10-15`);
+    await page.getByText("行程載入中 ✈️", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "離線使用", exact: true }).click();
+    await page.getByRole("button", { name: "Trip a v1", exact: true }).waitFor({ timeout: 5000 });
+    stallApi = false;
+    await page.getByRole("button", { name: "連線使用", exact: true }).click();
+    await page.getByRole("button", { name: "Trip a v2", exact: true }).waitFor();
+    version = 1;
 
     await context.setOffline(true);
     await page.close();
@@ -134,7 +182,7 @@ async function check() {
     assert.equal((await readSaved()).savedAt, first.savedAt, "Online reads must not silently replace the snapshot");
 
     failApi = true;
-    await page.goto(origin);
+    await page.goto(`${origin}/2026-10-15`);
     await page.getByRole("button", { name: "查看已保存版本", exact: true }).waitFor();
     assert.equal(await page.getByRole("button", { name: "Trip a v1", exact: true }).count(), 0, "HTTP errors must not silently display stale data");
     await page.getByRole("button", { name: "查看已保存版本", exact: true }).click();
@@ -168,11 +216,13 @@ async function check() {
     await page.evaluate(() => { Cache.prototype.put = window.originalCachePut; });
 
     shoppingEnabled = false;
+    await page.getByRole("button", { name: "離線使用", exact: true }).click();
     await page.getByRole("button", { name: "更新離線版本", exact: true }).click();
     await page.getByRole("status").filter({ hasText: "離線版本已保存" }).waitFor({ timeout: 45000 });
     const second = await readSaved();
     assert.notEqual(second.savedAt, first.savedAt);
     assert.equal(second.shopping, null);
+    assert.equal(await page.getByRole("button", { name: "離線使用", exact: true }).getAttribute("aria-pressed"), "true", "Explicit download updates must preserve offline mode");
     await context.setOffline(true);
     await page.reload();
     await page.getByRole("button", { name: "Trip a v2", exact: true }).waitFor();
@@ -184,11 +234,13 @@ async function check() {
     await page.getByRole("button", { name: "清除離線資料", exact: true }).click();
     await page.getByRole("status").filter({ hasText: "尚未保存離線版本" }).waitFor();
     assert.equal(await readSaved(), null);
+    assert.equal(await page.getByRole("button", { name: "連線使用", exact: true }).getAttribute("aria-pressed"), "true");
+    assert.equal(await page.getByRole("button", { name: "離線使用", exact: true }).isDisabled(), true);
     assert.equal(await page.evaluate(async () => (await caches.keys()).some(name => name.startsWith("notion-travel-download-"))), false);
     await page.goto(origin);
     await page.getByRole("complementary", { name: "資料連線狀態" }).getByText(/此裝置尚未保存離線版本/).waitFor();
     assert.equal(await page.getByRole("button", { name: "Trip a v2", exact: true }).count(), 0);
-    console.log("PASS: worker upgrades, cold offline start, all dates/notes, cross-origin images, shopping, online freshness, explicit HTTP-error fallback, partial/image/quota failure recovery, optional shopping and clearing");
+    console.log("PASS: saved mode cold start/reload without network waits, persistent mode switches, network recovery, worker upgrades, all dates/notes/images, shopping, online freshness, HTTP fallback, partial/image/quota recovery and clearing");
   } catch (error) {
     if (page && !page.isClosed()) console.error("Page diagnostics:", await page.evaluate(() => ({
       online: navigator.onLine, text: document.body.innerText, scripts: [...document.scripts].map(script => script.src)
@@ -196,6 +248,7 @@ async function check() {
     throw error;
   } finally {
     if (browser) await browser.close();
+    server.closeAllConnections();
     await Promise.all([new Promise(resolve => server.close(resolve)), new Promise(resolve => imageServer.close(resolve))]);
   }
 }
