@@ -1,0 +1,32 @@
+[
+  {
+    "device": "mobile",
+    "status": "pass",
+    "checks": [
+      "compact-header",
+      "footer-only-controls",
+      "keyboard-and-touch-shortcut",
+      "manual-offline-with-network",
+      "offline-reload-and-shopping",
+      "http-error-and-fallback",
+      "automatic-fallback-source",
+      "network-recovery",
+      "responsive"
+    ]
+  },
+  {
+    "device": "desktop",
+    "status": "pass",
+    "checks": [
+      "compact-header",
+      "footer-only-controls",
+      "keyboard-and-touch-shortcut",
+      "manual-offline-with-network",
+      "offline-reload-and-shopping",
+      "http-error-and-fallback",
+      "automatic-fallback-source",
+      "network-recovery",
+      "responsive"
+    ]
+  }
+]

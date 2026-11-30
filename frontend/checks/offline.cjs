@@ -87,6 +87,8 @@ async function check() {
     assert.ok(panelBounds.y >= mainBounds.y + mainBounds.height, "Offline controls must stay below the main content");
     assert.ok(panelBounds.height < 65, "Collapsed controls must occupy only a small row");
     assert.equal(await page.getByRole("button", { name: "儲存供離線使用", exact: true }).isVisible(), false);
+    assert.equal(await page.getByRole("button", { name: "離線使用", exact: true }).isVisible(), false);
+    await openOffline();
     assert.equal(await page.getByRole("button", { name: "離線使用", exact: true }).isDisabled(), true);
     assert.equal(await page.getByRole("button", { name: "連線使用", exact: true }).getAttribute("aria-pressed"), "true");
     await page.screenshot({ path: path.join(require("node:os").tmpdir(), "notion-travel-collapsed.png"), fullPage: true });
@@ -114,7 +116,7 @@ async function check() {
     assert.equal((await readSaved()).savedAt, first.savedAt, "A worker update must preserve saved data");
 
     await page.getByRole("button", { name: "離線使用", exact: true }).click();
-    await page.getByText("目前使用離線版本", { exact: true }).waitFor();
+    await page.locator('.site-brand[data-source="offline"]').waitFor();
     stallNetwork = true;
     const beforeOffline = networkRequests.length;
     await page.close();
@@ -122,6 +124,7 @@ async function check() {
     page.setDefaultTimeout(15000);
     await page.goto(`${origin}/2026-10-16`, { waitUntil: "load", timeout: 5000 });
     await page.getByRole("button", { name: "Trip b v1", exact: true }).waitFor();
+    await openOffline();
     assert.equal(await page.getByRole("button", { name: "離線使用", exact: true }).getAttribute("aria-pressed"), "true");
     assert.equal(await page.evaluate(() => navigator.onLine), true, "Weak-network case must still report online");
     await page.getByRole("button", { name: "Trip b v1", exact: true }).click();
@@ -137,15 +140,18 @@ async function check() {
     assert.deepEqual(networkRequests.slice(beforeOffline).filter(url => url !== "/sw.js"), [], "Saved mode must not wait for navigation, assets or APIs even when navigator.onLine is true");
     stallNetwork = false;
     version = 2;
+    await openOffline();
     await page.getByRole("button", { name: "連線使用", exact: true }).click();
     await page.getByRole("button", { name: /Shopping v2/ }).waitFor();
     await page.reload();
     await page.getByRole("button", { name: /Shopping v2/ }).waitFor();
+    await openOffline();
     assert.equal(await page.getByRole("button", { name: "連線使用", exact: true }).getAttribute("aria-pressed"), "true");
     assert.equal((await readSaved()).savedAt, first.savedAt, "Mode switches must not replace the saved snapshot");
     stallApi = true;
     await page.goto(`${origin}/2026-10-15`);
     await page.getByText("行程載入中…", { exact: true }).waitFor();
+    await openOffline();
     await page.getByRole("button", { name: "離線使用", exact: true }).click();
     await page.getByRole("button", { name: "Trip a v1", exact: true }).waitFor({ timeout: 5000 });
     stallApi = false;
@@ -159,7 +165,7 @@ async function check() {
     page.on("pageerror", error => console.error("Browser error:", error.message));
     page.setDefaultTimeout(15000);
     await page.goto(`${origin}/2026-10-16`);
-    await page.getByText("目前使用離線版本", { exact: true }).waitFor();
+    await page.locator('.site-brand[data-source="offline"]').waitFor();
     await page.getByRole("button", { name: "Trip b v1", exact: true }).click();
     await page.getByText("Note b v1", { exact: true }).waitFor();
     await page.waitForFunction(() => document.querySelector(".content-image")?.naturalWidth > 0);
@@ -178,7 +184,7 @@ async function check() {
     // New Chromium pages can report onLine=true during network emulation; exercise the browser event explicitly.
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
     await page.getByRole("button", { name: /Shopping v2/ }).waitFor();
-    assert.equal(await page.getByText("目前使用離線版本", { exact: true }).count(), 0);
+    assert.equal(await page.locator('.site-brand[data-source="offline"]').count(), 0);
     assert.equal((await readSaved()).savedAt, first.savedAt, "Online reads must not silently replace the snapshot");
 
     failApi = true;

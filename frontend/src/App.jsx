@@ -16,6 +16,7 @@ function App() {
   const [ready, setReady] = useState(false);
   const [mode, setMode] = useState("online");
   const modeRef = useRef("online");
+  const offlinePanel = useRef(null);
 
   const returnOnline = useCallback(() => {
     setSnapshot(null);
@@ -150,26 +151,34 @@ function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function openOfflineSettings() {
+    const panel = offlinePanel.current;
+    panel.open = true;
+    panel.querySelector("summary").focus({ preventScroll: true });
+    panel.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      block: "start"
+    });
+  }
+
   const pageKey = `${view}-${revision}-${snapshot?.savedAt || "online"}`;
+  const sourceState = !ready ? "loading" : snapshot ? "offline" : failed ? "error" : "online";
+  const sourceLabel = { loading: "準備中", offline: "離線版本", error: "讀取失敗", online: "線上資料" }[sourceState];
 
   return (
     <>
       <header className="site-header">
-        <div className="site-brand"><span className="site-brand-mark" aria-hidden="true">旅</span><span>旅途之間<small>Notion Travel</small></span></div>
+        <button type="button" className="site-brand" data-source={sourceState} aria-label={`旅途之間，資料來源：${sourceLabel}，開啟資料與離線設定`} aria-controls="offline-settings" title="開啟資料與離線設定" onClick={openOfflineSettings}>
+          <span className="site-brand-mark" aria-hidden="true">旅</span>
+          <span>旅途之間<small className="brand-source" aria-live="polite"><span className="source-dot" aria-hidden="true" />{sourceLabel}<span className="source-chevron" aria-hidden="true" /></small></span>
+        </button>
         <nav className="site-nav" aria-label="主要功能">
           <button type="button" aria-current={view === "trips" ? "page" : undefined} onClick={() => view !== "trips" && navigate("trips")}>行程清單</button>
           <button type="button" aria-current={view === "shopping" ? "page" : undefined} onClick={() => view !== "shopping" && navigate("shopping")}>購物清單</button>
         </nav>
       </header>
-      <section className="usage-toolbar" aria-label="使用模式">
-        <div className="usage-options" role="group" aria-label="選擇使用模式">
-          <button type="button" aria-pressed={mode === "online"} disabled={!ready || busy} onClick={() => mode === "online" ? returnOnline() : changeMode("online")}>連線使用</button>
-          <button type="button" aria-pressed={mode === "offline"} disabled={!ready || busy || !saved} onClick={() => changeMode("offline")}>離線使用</button>
-        </div>
-        <small>{!ready ? "正在讀取使用設定…" : !saved ? "使用離線模式前，請先至頁面底部儲存離線版本。" : mode === "offline" ? "已記住離線模式，連線恢復時仍使用保存版本。" : "已記住連線模式，優先讀取線上資料。"}</small>
-      </section>
-      {(snapshot || failed) && <aside className="offline-notice" aria-label="資料連線狀態" aria-live="polite">
-        <span>{snapshot ? <><strong>目前使用離線版本</strong> · {new Date(snapshot.savedAt).toLocaleString("zh-TW")}</> : saved ? "線上資料讀取失敗" : "線上資料讀取失敗，且此裝置尚未保存離線版本"}</span>
+      {failed && <aside className="offline-notice" aria-label="資料連線狀態" aria-live="polite">
+        <span>{snapshot ? "線上資料讀取失敗，目前使用已保存版本。" : saved ? "線上資料讀取失敗" : "線上資料讀取失敗，且此裝置尚未保存離線版本"}</span>
         {failed && saved && !snapshot && <button type="button" disabled={busy} onClick={() => { setSnapshot(saved); setMessage(""); }}>查看已保存版本</button>}
         <button type="button" disabled={busy} onClick={() => mode === "offline" ? changeMode("online") : returnOnline()}>{mode === "offline" ? "切回連線使用" : "重試線上資料"}</button>
       </aside>}
@@ -178,14 +187,21 @@ function App() {
       ) : (
         <TripPage key={pageKey} snapshot={snapshot} onLoadFailure={handleLoadFailure} />
       )}
-      <details className="offline-panel">
-        <summary>離線使用{saved && <small>已保存</small>}</summary>
+      <details ref={offlinePanel} id="offline-settings" className="offline-panel">
+        <summary>資料與離線設定{saved && <small>{snapshot ? "使用離線版本" : "已保存"}</small>}</summary>
         <div className="offline-content">
-          <p>出發前可保存到此裝置；訊號不穩或斷網時，可在頁面上方切換為離線使用。</p>
+          <p className="offline-source">目前資料來源：<strong>{sourceLabel}</strong></p>
+          <section className="usage-toolbar" aria-label="使用模式">
+            <div className="usage-options" role="group" aria-label="選擇使用模式">
+              <button type="button" aria-pressed={mode === "online"} disabled={!ready || busy} onClick={() => mode === "online" ? returnOnline() : changeMode("online")}>連線使用</button>
+              <button type="button" aria-pressed={mode === "offline"} disabled={!ready || busy || !saved} onClick={() => changeMode("offline")}>離線使用</button>
+            </div>
+            <small>{!ready ? "正在讀取使用設定…" : !saved ? "請先儲存離線版本，再切換為離線使用。" : mode === "offline" ? "已記住離線模式，連線恢復時仍使用保存版本。" : snapshot ? "目前暫用已保存版本；連線恢復後會重新讀取線上資料。" : "已記住連線模式，優先讀取線上資料。"}</small>
+          </section>
           <p>{saved
             ? `離線版本保存時間：${new Date(saved.savedAt).toLocaleString("zh-TW")}`
             : "出發前先保存，斷網後仍可查看行程、筆記圖片與購物清單。"}</p>
-          {snapshot && <p>離線內容不會自動更新；外部地圖與導航仍需網路。</p>}
+          {snapshot && <p>離線內容不會自動更新；購買進度仍可勾選，外部地圖與導航需網路。</p>}
           {failed && !snapshot && saved && <p>線上資料讀取失敗，可重試或查看已保存版本。</p>}
           <p role="status" aria-live="polite">{message}</p>
           <div className="offline-actions">

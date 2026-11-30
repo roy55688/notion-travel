@@ -20,6 +20,10 @@ async function check() {
       await page.emulateMedia({ reducedMotion: "reduce" });
       const errors = [];
       page.on("pageerror", error => errors.push(error.message));
+      const openOffline = async () => {
+        const panel = page.locator("details.offline-panel");
+        if (!await panel.evaluate(node => node.open)) await panel.locator("summary").click();
+      };
       await page.goto(origin);
       const first = page.getByRole("button", { name: "在鴨川旁，喝一杯早晨", exact: true });
       await first.waitFor();
@@ -90,6 +94,7 @@ async function check() {
         await first.waitFor();
         assert.equal(await page.locator("body").evaluate(node => getComputedStyle(node).backgroundColor), "rgb(255, 248, 251)");
         await context.setOffline(false);
+        await openOffline();
         await page.getByRole("button", { name: "連線使用", exact: true }).click();
         await page.reload();
         await first.waitFor();
@@ -99,6 +104,7 @@ async function check() {
 
       // Render states that the successful mock page does not normally show.
       server.scenario.trips = "empty";
+      await openOffline();
       await page.getByRole("button", { name: "連線使用", exact: true }).click();
       await page.getByText("目前沒有可顯示的行程", { exact: true }).waitFor();
       assert.match(await summary.innerText(), /0 個行程日/);
