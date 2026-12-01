@@ -1,0 +1,39 @@
+{
+  "devices": [
+    {
+      "device": "mobile",
+      "status": "pass",
+      "checks": [
+        "hierarchy-and-counts",
+        "date-only-tabs",
+        "exact-reservation-status",
+        "keyboard-and-escape",
+        "cross-date-jump-and-highlight",
+        "undated-return-notes-map",
+        "responsive-320-to-1440",
+        "offline-index-jump-notes-images"
+      ]
+    },
+    {
+      "device": "desktop",
+      "status": "pass",
+      "checks": [
+        "hierarchy-and-counts",
+        "date-only-tabs",
+        "exact-reservation-status",
+        "keyboard-and-escape",
+        "cross-date-jump-and-highlight",
+        "undated-return-notes-map",
+        "responsive-320-to-1440",
+        "offline-index-jump-notes-images"
+      ]
+    }
+  ],
+  "states": [
+    "only-undated",
+    "no-quick-actions",
+    "empty",
+    "long-sheet-and-smooth-jump",
+    "read-error"
+  ]
+}

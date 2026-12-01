@@ -20,6 +20,18 @@ export function formatTripDate(dateText) {
   });
 }
 
+export function getTripDateKey(dateText) {
+  return formatTripDate(dateText) === EMPTY_DATE_LABEL ? EMPTY_DATE_LABEL : dateText;
+}
+
+export function getPendingReservations(items = []) {
+  return items.filter(item => item.ticketStatus === "未預定").sort((a, b) => {
+    const first = getTripDateKey(a.date) === EMPTY_DATE_LABEL ? Infinity : parseTripDate(a.date).getTime();
+    const second = getTripDateKey(b.date) === EMPTY_DATE_LABEL ? Infinity : parseTripDate(b.date).getTime();
+    return (first === second ? 0 : first < second ? -1 : 1) || (a.order ?? 9999) - (b.order ?? 9999);
+  });
+}
+
 export function getInitialTripDate(
   dates,
   pathname = "/",

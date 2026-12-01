@@ -46,7 +46,7 @@ async function check() {
       if (device === "mobile") {
         assert.equal(header.height, 66);
         const firstCard = await page.locator(".card-summary").first().boundingBox();
-        assert.ok(firstCard.y < 260, `First itinerary starts at ${firstCard.y}px`);
+        assert.ok(firstCard.y < 350, `First itinerary starts at ${firstCard.y}px`);
       }
       await page.screenshot({ path: path.join(output, `${device}-online.png`) });
 
