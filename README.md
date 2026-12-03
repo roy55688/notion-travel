@@ -209,6 +209,12 @@ Database ID 就是：
 
 ## 之後如何更新內容
 
+網站頁首及瀏覽器分頁標題會自動顯示「行程規劃」資料庫的直屬上層頁面名稱，例如 **2027/02仙台行!**，行程頁與購物頁共用同一名稱。修改 Notion 頁面名稱後，重新整理網站或重試線上資料即可更新，不需要新增環境變數。
+
+這是選用功能：若依第 4 步只授權兩張資料庫，請另外將同一個 Notion 連線加入上層旅程頁面。整合必須能讀取該頁，網站才能取得名稱；加入前請確認該頁的內容與子頁面都適合授權給這個整合。上層頁面無權限、沒有名稱或讀取失敗時，網站會沿用 **旅途之間**，行程與購物清單仍可使用。
+
+旅程名稱也會隨離線版本一起保存。舊版離線資料仍可使用，重新下載後才會包含名稱；離線顯示的是最後保存的名稱。
+
 網站成功後，日常使用不需要再操作 GitHub 或 Netlify：
 
 - 新增、刪除或修改行程：直接編輯 Notion 的 **行程規劃**
@@ -464,6 +470,8 @@ node --test --test-isolation=none netlify/tests/*.test.js
 離線功能的瀏覽器回歸測試位於 `frontend/checks/offline.cjs`，沿用 `frontend/checks/tripAccordion.cjs` 的 Playwright 執行方式。先完成正式建置，並在測試環境提供 Playwright，再執行 `node frontend/checks/offline.cjs`；測試會自行啟動本機模擬服務，不需要 Notion Token，也不會存取真實行程資料。
 
 日期選取與捲動的瀏覽器回歸測試位於 `frontend/checks/dateTabs.cjs`。先啟動本機 Vite（`http://127.0.0.1:5173`），再執行 `node frontend/checks/dateTabs.cjs`；涵蓋旅程前後、日期間隔、網址指定日期、自動與手動置中、頭尾邊界及視窗尺寸變更，使用模擬行程資料。
+
+旅程標題測試：先完成正式建置，並在測試環境提供 Playwright，再執行 `node frontend/checks/tripTitle.cjs`。預設使用本機 Edge，也可用 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指定瀏覽器；涵蓋手機與桌面、切換頁面、名稱更新、離線保存、舊版離線資料與無權限時的預設標題。測試使用模擬資料，不需要 Notion Token，截圖預設存入系統暫存資料夾。
 
 </details>
 

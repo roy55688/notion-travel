@@ -19,15 +19,19 @@ const shopping = [
   { id: "sweet", name: "季節限定的和菓子", productType: "茶與點心", storeType: "和菓子店", store: "祇園商店街", description: "挑一盒當季口味，購買前確認保存期限。" },
 ];
 
-function createReviewServer({ tripItems = trips } = {}) {
+function createReviewServer({ tripItems = trips, tripTitle = "" } = {}) {
   const root = path.resolve(__dirname, "../dist");
-  const scenario = { trips: "normal", shopping: "normal" };
+  const scenario = { trips: "normal", shopping: "normal", tripTitle, titleError: false };
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, "http://localhost");
       res.setHeader("Cache-Control", "no-store");
       if (url.pathname.startsWith("/.netlify/functions/")) {
         res.setHeader("Content-Type", "application/json");
+        if (url.pathname.endsWith("/trip-info")) {
+          if (scenario.titleError) { res.writeHead(502); return res.end("{}"); }
+          return res.end(JSON.stringify({ title: scenario.tripTitle }));
+        }
         if (url.pathname.endsWith("/notion")) {
           if (scenario.trips === "error") { res.writeHead(500); return res.end("{}"); }
           return res.end(JSON.stringify(scenario.trips === "empty" ? [] : tripItems));

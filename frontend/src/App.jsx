@@ -4,6 +4,7 @@ import ShoppingPage from "./ShoppingPage.jsx";
 import TripPage from "./TripPage.jsx";
 import { getView } from "./viewRoute.js";
 import { clearSnapshot, readSnapshot, readUsageMode, saveSnapshot, writeUsageMode } from "./offline.js";
+import { fetchTripTitle } from "./tripTitle.js";
 
 function App() {
   const [view, setView] = useState(() => getView(window.location.pathname));
@@ -15,8 +16,21 @@ function App() {
   const [revision, setRevision] = useState(0);
   const [ready, setReady] = useState(false);
   const [mode, setMode] = useState("online");
+  const [tripTitle, setTripTitle] = useState("");
   const modeRef = useRef("online");
   const offlinePanel = useRef(null);
+  const siteTitle = (snapshot ? snapshot.tripTitle : tripTitle) || "旅途之間";
+
+  useEffect(() => {
+    if (!ready || snapshot) return undefined;
+    let active = true;
+    fetchTripTitle().then(title => { if (active) setTripTitle(title); });
+    return () => { active = false; };
+  }, [ready, snapshot, revision]);
+
+  useEffect(() => {
+    document.title = `${siteTitle}｜旅行行程與購物清單`;
+  }, [siteTitle]);
 
   const returnOnline = useCallback(() => {
     setSnapshot(null);
@@ -168,9 +182,9 @@ function App() {
   return (
     <>
       <header className="site-header">
-        <button type="button" className="site-brand" data-source={sourceState} aria-label={`旅途之間，資料來源：${sourceLabel}，開啟資料與離線設定`} aria-controls="offline-settings" title="開啟資料與離線設定" onClick={openOfflineSettings}>
+        <button type="button" className="site-brand" data-source={sourceState} aria-label={`${siteTitle}，資料來源：${sourceLabel}，開啟資料與離線設定`} aria-controls="offline-settings" title="開啟資料與離線設定" onClick={openOfflineSettings}>
           <span className="site-brand-mark" aria-hidden="true">旅</span>
-          <span>旅途之間<small className="brand-source" aria-live="polite"><span className="source-dot" aria-hidden="true" />{sourceLabel}<span className="source-chevron" aria-hidden="true" /></small></span>
+          <span className="site-brand-copy"><span className="site-brand-title">{siteTitle}</span><small className="brand-source" aria-live="polite"><span className="source-dot" aria-hidden="true" />{sourceLabel}<span className="source-chevron" aria-hidden="true" /></small></span>
         </button>
         <nav className="site-nav" aria-label="主要功能">
           <button type="button" aria-current={view === "trips" ? "page" : undefined} onClick={() => view !== "trips" && navigate("trips")}>行程清單</button>

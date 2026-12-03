@@ -1,3 +1,5 @@
+import { fetchTripTitle } from "./tripTitle.js";
+
 const STORE = "notion-travel-offline-v1";
 const SNAPSHOT_URL = "/__offline__/snapshot";
 const DOWNLOAD_PREFIX = "notion-travel-download-";
@@ -116,6 +118,7 @@ export async function saveSnapshot(onProgress) {
 
     const trips = await fetchJson(`/.netlify/functions/notion?refresh=${Date.now()}`);
     const shopping = await fetchJson(`/.netlify/functions/shopping?refresh=${Date.now()}`);
+    const tripTitle = await fetchTripTitle();
     if (!Array.isArray(trips) || (shopping !== null && !Array.isArray(shopping))) throw new Error("清單格式不正確");
     const notes = {};
     let imageCount = 0;
@@ -139,7 +142,7 @@ export async function saveSnapshot(onProgress) {
       // Space out page requests, each of which reads both page metadata and blocks from Notion.
       if (index + 1 < trips.length) await new Promise(resolve => setTimeout(resolve, 750));
     }
-    const snapshot = { savedAt: new Date().toISOString(), cacheName, trips, shopping, notes };
+    const snapshot = { savedAt: new Date().toISOString(), cacheName, trips, shopping, notes, tripTitle };
     const store = await caches.open(STORE);
     // Publish the pointer last so an interrupted download cannot replace a complete snapshot.
     await store.put(SNAPSHOT_URL, Response.json(snapshot));
