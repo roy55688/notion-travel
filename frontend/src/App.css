@@ -138,6 +138,8 @@ h1 { font-size: 39px; line-height: 1.45; letter-spacing: .04em; margin: 0; font-
 .shopping-hero h1 { font-size: 29px; }
 .shopping-hero .eyebrow { margin-bottom: 9px; }
 .shopping-toolbar { display: flex; align-items: end; justify-content: space-between; gap: 20px; padding: 0 0 24px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
+.shopping-toolbar:has(.owner-filter) { flex-wrap: wrap; }
+.shopping-toolbar:has(.owner-filter) .store-filter { flex: 1 1 160px; min-width: 0; }
 .store-filter { display: grid; gap: 8px; width: min(100%,420px); }
 .store-filter > span { color: var(--muted); font-size: 12px; }
 .store-filter select { width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 4px; padding: 0 35px 0 12px; background: var(--surface); color: var(--ink); cursor: pointer; }
@@ -260,6 +262,7 @@ h1 { font-size: 39px; line-height: 1.45; letter-spacing: .04em; margin: 0; font-
   .image-modal-img { max-width: 96vw; max-height: 78dvh; }
   .image-modal-caption { font-size: 12px; max-width: 90vw; }
   .shopping-toolbar { padding: 15px 0 18px; margin-bottom: 18px; gap: 12px; align-items: end; }
+  .shopping-toolbar:has(.owner-filter) .owner-filter { flex-basis: 100%; }
   .store-filter { gap: 7px; }
   .store-filter > span { font-size: 11px; }
   .store-filter select { font-size: 12px; padding-left: 9px; min-height: 42px; }

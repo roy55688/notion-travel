@@ -12,6 +12,7 @@ export function transformShoppingItem(item = {}) {
     id: item?.id ?? "",
     lastEditedTime: item?.last_edited_time ?? "",
     name: getPlainText(props["名稱"]?.title) || "未命名商品",
+    owner: props["擁有者"]?.select?.name?.trim() ?? "",
     productType: getPlainText(props["商品類型"]?.rich_text),
     storeType: props["商店類型"]?.select?.name ?? "",
     store: getPlainText(props["購買商店"]?.rich_text),

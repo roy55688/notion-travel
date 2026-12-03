@@ -19,9 +19,9 @@ const shopping = [
   { id: "sweet", name: "季節限定的和菓子", productType: "茶與點心", storeType: "和菓子店", store: "祇園商店街", description: "挑一盒當季口味，購買前確認保存期限。" },
 ];
 
-function createReviewServer({ tripItems = trips, tripTitle = "" } = {}) {
+function createReviewServer({ tripItems = trips, tripTitle = "", shoppingItems = shopping } = {}) {
   const root = path.resolve(__dirname, "../dist");
-  const scenario = { trips: "normal", shopping: "normal", tripTitle, titleError: false };
+  const scenario = { trips: "normal", shopping: "normal", tripTitle, titleError: false, shoppingItems };
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, "http://localhost");
@@ -38,7 +38,7 @@ function createReviewServer({ tripItems = trips, tripTitle = "" } = {}) {
         }
         if (url.pathname.endsWith("/shopping")) {
           if (scenario.shopping === "unconfigured") { res.writeHead(204); return res.end(); }
-          return res.end(JSON.stringify(shopping));
+          return res.end(JSON.stringify(scenario.shoppingItems));
         }
         if (url.pathname.endsWith("/page")) return res.end(JSON.stringify({ content: url.searchParams.get("id") === "river" ? [] : [
           { type: "paragraph", text: "從三條大橋出發，沿著鴨川往南走。找個靠窗的位置，讓今天從一杯熱咖啡開始。" },

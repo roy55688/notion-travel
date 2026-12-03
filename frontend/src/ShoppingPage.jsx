@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SHOPPING_PROGRESS_PREFIX, readPurchasedIds, savePurchased, resetPurchased } from "./shoppingProgress.js";
+import { SHOPPING_OWNER_KEY, readOwnerPreference, getShoppingOwners, getActiveOwner } from "./shoppingOwner.js";
 
 const ALL_STORE_TYPES = "全部商店類型";
 const PURCHASE_FILTERS = { pending: "未購買", purchased: "已購買", all: "全部" };
@@ -24,6 +25,8 @@ async function fetchShoppingItems() {
 function ShoppingPage({ snapshot = null, onLoadFailure }) {
   const [items, setItems] = useState([]);
   const [selectedStoreType, setSelectedStoreType] = useState(ALL_STORE_TYPES);
+  const [selectedOwner, setSelectedOwner] = useState(readOwnerPreference);
+  const [ownerError, setOwnerError] = useState("");
   const [expandedItemId, setExpandedItemId] = useState("");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -101,9 +104,12 @@ function ShoppingPage({ snapshot = null, onLoadFailure }) {
     [items]
   );
 
+  const owners = useMemo(() => getShoppingOwners(items), [items]);
+  const activeOwner = getActiveOwner(owners, selectedOwner);
+  const ownerItems = activeOwner ? items.filter(item => item.owner === activeOwner) : items;
   const storeItems = selectedStoreType === ALL_STORE_TYPES
-    ? items
-    : items.filter(item => item.storeType === selectedStoreType);
+    ? ownerItems
+    : ownerItems.filter(item => item.storeType === selectedStoreType);
   const purchasedCount = storeItems.filter(item => progress.ids?.has(item.id)).length;
   const counts = { pending: storeItems.length - purchasedCount, purchased: purchasedCount, all: storeItems.length };
   const visibleItems = storeItems.filter(item => !progress.ids || purchaseFilter === "all" ||
@@ -148,9 +154,27 @@ function ShoppingPage({ snapshot = null, onLoadFailure }) {
       </header>
 
       {configured && <section className="shopping-toolbar" aria-label="購物清單篩選與更新">
+        {owners.length > 1 && <label className="store-filter owner-filter">
+          <span>擁有者</span>
+          <select aria-label="擁有者" value={activeOwner} onChange={event => {
+            const owner = event.target.value;
+            setSelectedOwner(owner);
+            setExpandedItemId("");
+            try {
+              localStorage.setItem(SHOPPING_OWNER_KEY, owner);
+              setOwnerError("");
+            } catch {
+              setOwnerError("已切換擁有者，但無法記住選擇。請檢查瀏覽器儲存設定。");
+            }
+          }}>
+            <option value="">全部</option>
+            {owners.map(owner => <option key={owner} value={owner}>{owner}</option>)}
+          </select>
+        </label>}
         <label className="store-filter">
           <span>商店類型</span>
           <select
+            aria-label="商店類型"
             value={selectedStoreType}
             onChange={event => {
               setSelectedStoreType(event.target.value);
@@ -174,6 +198,8 @@ function ShoppingPage({ snapshot = null, onLoadFailure }) {
           {loading ? "更新中" : "更新資料"}
         </button>
       </section>}
+
+      {owners.length > 1 && ownerError && <p className="shopping-progress-error" role="alert">{ownerError}</p>}
 
       {configured && <div className="shopping-progress-controls">
         <div className="purchase-filters" role="group" aria-label="購買狀態篩選">
@@ -224,6 +250,7 @@ function ShoppingPage({ snapshot = null, onLoadFailure }) {
                 <span className="shopping-card-main">
                   <span className="shopping-card-title">{item.name || "未命名商品"}</span>
                   <span className="shopping-card-meta">
+                    {owners.length > 1 && item.owner && <span className="shopping-badge">{item.owner}</span>}
                     {item.productType && (
                       <span className="shopping-badge shopping-badge--product">
                         {item.productType}
@@ -250,7 +277,7 @@ function ShoppingPage({ snapshot = null, onLoadFailure }) {
 
       {configured && <details className="shopping-settings">
         <summary>清單設定</summary>
-        <p>重設會將此瀏覽器整份清單恢復為未購買，不受目前商店篩選影響。</p>
+        <p>重設會將此瀏覽器整份清單恢復為未購買，不受目前擁有者或商店篩選影響。</p>
         <button type="button" className="reset-purchases" disabled={!progress.ids || progress.ids.size === 0} onClick={() => resetDialog.current.showModal()}>重設購買進度</button>
       </details>}
       <dialog ref={resetDialog} className="purchase-reset-dialog" aria-labelledby="purchase-reset-title">

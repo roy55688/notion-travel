@@ -11,6 +11,7 @@ test("轉換購物清單的完整欄位", () => {
     last_edited_time: "2026-08-04T03:51:00.000Z",
     properties: {
       名稱: { title: [{ plain_text: "封口夾" }] },
+      擁有者: { select: { name: " 小明 " } },
       商品類型: { rich_text: [{ plain_text: "試用包" }, { plain_text: "封口夾" }] },
       商店類型: { select: { name: "日常用品" } },
       購買商店: { rich_text: [{ plain_text: "Seria" }] },
@@ -24,6 +25,7 @@ test("轉換購物清單的完整欄位", () => {
     id: "shopping-id",
     lastEditedTime: "2026-08-04T03:51:00.000Z",
     name: "封口夾",
+    owner: "小明",
     productType: "試用包封口夾",
     storeType: "日常用品",
     store: "Seria",
@@ -47,12 +49,24 @@ test("缺少購物清單屬性時提供安全預設值", () => {
     id: "",
     lastEditedTime: "",
     name: "未命名商品",
+    owner: "",
     productType: "",
     storeType: "",
     store: "",
     description: "",
     shouldBuy: false
   });
+});
+
+test("擁有者為空或未設定時提供空字串，移除已購買欄位仍能使用", () => {
+  for (const owner of [undefined, { select: null }, { select: { name: " " } }]) {
+    const item = transformShoppingItem({ properties: {
+      擁有者: owner, 是否要買: { checkbox: true }
+    } });
+    assert.equal(item.owner, "");
+    assert.equal(isIncludedShoppingItem(item), true);
+    assert.equal("purchased" in item, false);
+  }
 });
 
 test("未設定購買清單資料庫時回傳尚未啟用", async () => {
