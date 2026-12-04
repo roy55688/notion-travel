@@ -291,3 +291,12 @@ h1 { font-size: 39px; line-height: 1.45; letter-spacing: .04em; margin: 0; font-
   .view-enter, .trip-notes, .shopping-description, .refresh-icon--spinning { animation: none; }
   .shopping-card, .shopping-card-arrow, .site-brand { transition: none; }
 }
+
+html.pull-refresh-enabled { overscroll-behavior-y: contain; }
+.pull-refresh-status { display: flex; justify-content: center; align-items: center; gap: 8px; overflow: hidden; color: var(--accent); font-size: 12px; }
+.pull-refresh-status[hidden] { display: none; }
+.trip-refresh-toolbar { display: flex; justify-content: flex-end; margin-bottom: 16px; }
+.refresh-error { margin: 12px 0; color: #8f3e2e; font-size: 13px; line-height: 1.8; }
+@media (prefers-reduced-motion: reduce) {
+  .pull-refresh-status .refresh-icon--spinning { animation: none; }
+}

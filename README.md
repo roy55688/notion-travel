@@ -472,6 +472,10 @@ npm run build --prefix frontend
 node --test --test-isolation=none netlify/tests/*.test.js
 ```
 
+清單快取與更新：同一次開啟網站期間，行程與購物清單在切換頁面時會沿用快取；重新整理網站會重新取得資料。兩個清單都支援在頁面頂端下拉、放開後更新；購物清單保留更新按鈕，行程更新按鈕僅顯示於電腦版。更新失敗保留上次資料，手動更新清單不會改寫已下載的離線版本。
+
+快取與下拉更新測試：先完成正式建置並提供 Playwright，再執行 `node frontend/checks/listRefresh.cjs`。使用本機 Edge 與模擬 API，涵蓋切換不重抓、手機觸控、桌面按鈕、更新失敗、請求合併與離線模式；截圖存入系統暫存資料夾。
+
 離線功能的瀏覽器回歸測試位於 `frontend/checks/offline.cjs`，沿用 `frontend/checks/tripAccordion.cjs` 的 Playwright 執行方式。先完成正式建置，並在測試環境提供 Playwright，再執行 `node frontend/checks/offline.cjs`；測試會自行啟動本機模擬服務，不需要 Notion Token，也不會存取真實行程資料。
 
 日期選取與捲動的瀏覽器回歸測試位於 `frontend/checks/dateTabs.cjs`。先啟動本機 Vite（`http://127.0.0.1:5173`），再執行 `node frontend/checks/dateTabs.cjs`；涵蓋旅程前後、日期間隔、網址指定日期、自動與手動置中、頭尾邊界及視窗尺寸變更，使用模擬行程資料。

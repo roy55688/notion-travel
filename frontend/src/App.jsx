@@ -4,6 +4,7 @@ import ShoppingPage from "./ShoppingPage.jsx";
 import TripPage from "./TripPage.jsx";
 import { getView } from "./viewRoute.js";
 import { clearSnapshot, readSnapshot, readUsageMode, saveSnapshot, writeUsageMode } from "./offline.js";
+import { clearListCache } from "./listCache.js";
 import { fetchTripTitle } from "./tripTitle.js";
 
 function App() {
@@ -33,6 +34,7 @@ function App() {
   }, [siteTitle]);
 
   const returnOnline = useCallback(() => {
+    clearListCache();
     setSnapshot(null);
     setFailed(false);
     setMessage("已要求重新讀取線上資料。");

@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cachePage, getCachedPage } from "./pageCache.js";
+import { getCachedList, loadList } from "./listCache.js";
+import PullToRefresh from "./PullToRefresh.jsx";
 import TravelIllustration from "./TravelIllustration.jsx";
 import {
   EMPTY_DATE_LABEL,
@@ -19,6 +21,10 @@ function groupByDate(items) {
     groups[date].push(item);
     return groups;
   }, {});
+}
+
+function getListDates(items) {
+  return [...new Set(items.map(item => getTripDateKey(item?.date)))].sort();
 }
 
 function centerSelectedDate(tabs) {
@@ -51,12 +57,15 @@ function TicketReservation({ status, reservationTime }) {
 }
 
 function TripPage({ snapshot = null, onLoadFailure }) {
-  const [items, setItems] = useState([]);
-  const [selectedDate, setSelectedDate] = useState("");
+  const initialItems = snapshot?.trips ?? getCachedList("notion") ?? [];
+  const [items, setItems] = useState(initialItems);
+  const [selectedDate, setSelectedDate] = useState(() => getInitialTripDate(getListDates(initialItems), window.location.pathname));
   const [selectedItem, setSelectedItem] = useState(null);
   const [pageContent, setPageContent] = useState([]);
   const [previewImage, setPreviewImage] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !snapshot && getCachedList("notion") === undefined);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState("");
   const [detailLoading, setDetailLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [isMobile, setIsMobile] = useState(() => window.matchMedia("(max-width: 760px)").matches);
@@ -66,6 +75,8 @@ function TripPage({ snapshot = null, onLoadFailure }) {
   const detailRequest = useRef(0);
   const dateTabs = useRef(null);
   const reservationDialog = useRef(null);
+  const refreshRequest = useRef(0);
+  const refreshPending = useRef(false);
 
   useEffect(() => () => { detailRequest.current++; }, []);
 
@@ -121,25 +132,22 @@ function TripPage({ snapshot = null, onLoadFailure }) {
     let active = true;
     async function loadTrips() {
       try {
-        let data = snapshot?.trips;
-        if (!snapshot) {
-          const res = await fetch(`/.netlify/functions/notion?refresh=${Date.now()}`, {
-            cache: "no-store", signal: AbortSignal.timeout(30000)
-          });
-          if (!res.ok) throw new Error(`行程 API 回傳 ${res.status}`);
-          data = await res.json();
-        }
+        const data = snapshot ? snapshot.trips : await loadList("notion");
         if (!Array.isArray(data)) throw new Error("行程 API 格式不正確");
         if (!active) return;
         setItems(data);
 
-        const dates = [...new Set(data.map(x => getTripDateKey(x?.date)))].sort();
+        const dates = getListDates(data);
         const initialDate = getInitialTripDate(dates, window.location.pathname);
         setSelectedDate(initialDate);
         setPreviousDate(initialDate === EMPTY_DATE_LABEL ? "" : initialDate);
       } catch (error) {
         if (!active) return;
         console.error(error);
+        if (getCachedList("notion") !== undefined) {
+          setRefreshError("更新失敗，目前顯示上次資料，請稍後再試。");
+          return;
+        }
         setItems([]);
         setLoadError("行程載入失敗，請稍後再試");
         onLoadFailure?.(error);
@@ -149,7 +157,38 @@ function TripPage({ snapshot = null, onLoadFailure }) {
     }
 
     loadTrips();
-    return () => { active = false; };
+    return () => { active = false; refreshRequest.current = -1; };
+  }, [snapshot, onLoadFailure]);
+
+  const refreshTrips = useCallback(async () => {
+    if (snapshot || refreshPending.current) return;
+    refreshPending.current = true;
+    const request = ++refreshRequest.current;
+    setRefreshing(true);
+    setRefreshError("");
+    try {
+      const data = await loadList("notion", { refresh: true });
+      if (request !== refreshRequest.current) return;
+      setItems(data);
+      setLoadError("");
+      const dates = getListDates(data);
+      const initialDate = getInitialTripDate(dates, window.location.pathname);
+      setSelectedDate(current => dates.includes(current) ? current : initialDate);
+      setPreviousDate(current => dates.includes(current) ? current : initialDate === EMPTY_DATE_LABEL ? "" : initialDate);
+      detailRequest.current++;
+      setSelectedItem(null);
+      setPageContent([]);
+      setDetailLoading(false);
+      setJumpTarget(null);
+    } catch (error) {
+      console.error(error);
+      if (request !== refreshRequest.current) return;
+      setRefreshError("更新失敗，目前顯示上次資料，請稍後再試。");
+      if (getCachedList("notion") === undefined) onLoadFailure?.(error);
+    } finally {
+      refreshPending.current = false;
+      if (request === refreshRequest.current) { setRefreshing(false); setLoading(false); }
+    }
   }, [snapshot, onLoadFailure]);
 
   async function openItem(item) {
@@ -296,6 +335,7 @@ function TripPage({ snapshot = null, onLoadFailure }) {
 
   return (
     <main className="page page--trips view-enter">
+      <PullToRefresh enabled={!snapshot} disabled={refreshing || Boolean(previewImage) || reservationsOpen} refreshing={refreshing} onRefresh={refreshTrips} />
       {isMobile ? <h1 className="sr-only">旅行行程</h1> : <header className="hero">
         <div>
           <p className="eyebrow">旅途之間・旅行日常</p>
@@ -304,6 +344,13 @@ function TripPage({ snapshot = null, onLoadFailure }) {
         </div>
         <TravelIllustration />
       </header>}
+      {!isMobile && <div className="trip-refresh-toolbar">
+        <button type="button" className="refresh-button" onClick={refreshTrips} disabled={refreshing || Boolean(snapshot)}>
+          <span className={refreshing ? "refresh-icon refresh-icon--spinning" : "refresh-icon"} aria-hidden="true">↻</span>
+          {refreshing ? "更新中" : "更新資料"}
+        </button>
+      </div>}
+      {refreshError && <p className="refresh-error" role="alert">{refreshError}</p>}
       {!loadError && <section className="trip-overview" aria-label="旅程概覽">
         <div className="trip-summary" aria-label="旅行日期摘要">
           <span><strong>{dateSummary.dayCount}</strong> 個行程日</span>
@@ -330,7 +377,7 @@ function TripPage({ snapshot = null, onLoadFailure }) {
         ))}
       </nav>}
 
-      <section className="content">
+      <section className="content" aria-busy={refreshing}>
         <div className="list">
           <div className="trip-list-heading">
             <h2>{selectedDate === EMPTY_DATE_LABEL ? "未排日期" : selectedDate ? formatTripDate(selectedDate) : "行程"}</h2>

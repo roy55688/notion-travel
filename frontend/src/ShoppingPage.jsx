@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SHOPPING_PROGRESS_PREFIX, readPurchasedIds, savePurchased, resetPurchased } from "./shoppingProgress.js";
 import { SHOPPING_OWNER_KEY, readOwnerPreference, getShoppingOwners, getActiveOwner } from "./shoppingOwner.js";
+import { getCachedList, loadList } from "./listCache.js";
+import PullToRefresh from "./PullToRefresh.jsx";
 
 const ALL_STORE_TYPES = "全部商店類型";
 const PURCHASE_FILTERS = { pending: "未購買", purchased: "已購買", all: "全部" };
@@ -10,32 +12,24 @@ function readProgress() {
   catch { return { ids: null, error: "無法讀取購買進度，目前僅供查看商品。請確認瀏覽器允許儲存網站資料後重試。" }; }
 }
 
-async function fetchShoppingItems() {
-  const response = await fetch(`/.netlify/functions/shopping?refresh=${Date.now()}`, {
-    cache: "no-store", signal: AbortSignal.timeout(30000)
-  });
-  if (response.status === 204) return null;
-  if (!response.ok) throw new Error(`購物清單 API 回傳 ${response.status}`);
-
-  const data = await response.json();
-  if (!Array.isArray(data)) throw new Error("購物清單 API 格式不正確");
-  return data;
-}
-
 function ShoppingPage({ snapshot = null, onLoadFailure }) {
-  const [items, setItems] = useState([]);
+  const [items, setItems] = useState(() => snapshot ? snapshot.shopping ?? [] : getCachedList("shopping") ?? []);
   const [selectedStoreType, setSelectedStoreType] = useState(ALL_STORE_TYPES);
   const [selectedOwner, setSelectedOwner] = useState(readOwnerPreference);
   const [ownerError, setOwnerError] = useState("");
   const [expandedItemId, setExpandedItemId] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !snapshot && getCachedList("shopping") === undefined);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState("");
   const [loadError, setLoadError] = useState("");
-  const [configured, setConfigured] = useState(true);
+  const [configured, setConfigured] = useState(() => (snapshot ? snapshot.shopping : getCachedList("shopping")) !== null);
   const [progress, setProgress] = useState(readProgress);
   const [purchaseFilter, setPurchaseFilter] = useState("pending");
   const [progressMessage, setProgressMessage] = useState("");
   const [progressError, setProgressError] = useState("");
   const resetDialog = useRef(null);
+  const refreshRequest = useRef(0);
+  const refreshPending = useRef(false);
 
   useEffect(() => {
     const sync = () => setProgress(readProgress());
@@ -53,7 +47,7 @@ function ShoppingPage({ snapshot = null, onLoadFailure }) {
   useEffect(() => {
     let active = true;
 
-    (snapshot ? Promise.resolve(snapshot.shopping) : fetchShoppingItems())
+    (snapshot ? Promise.resolve(snapshot.shopping) : loadList("shopping"))
       .then(data => {
         if (!active) return;
         setConfigured(data !== null);
@@ -62,6 +56,10 @@ function ShoppingPage({ snapshot = null, onLoadFailure }) {
       .catch(error => {
         if (!active) return;
         console.error(error);
+        if (getCachedList("shopping") !== undefined) {
+          setRefreshError("更新失敗，目前顯示上次資料，請稍後再試。");
+          return;
+        }
         setLoadError("購物清單載入失敗，請稍後再試");
         onLoadFailure?.(error);
       })
@@ -71,15 +69,21 @@ function ShoppingPage({ snapshot = null, onLoadFailure }) {
 
     return () => {
       active = false;
+      refreshRequest.current = -1;
     };
   }, [snapshot, onLoadFailure]);
 
-  async function refreshShoppingItems() {
-    setLoading(true);
-    setLoadError("");
+  const refreshShoppingItems = useCallback(async () => {
+    if (snapshot || refreshPending.current) return;
+    refreshPending.current = true;
+    const request = ++refreshRequest.current;
+    setRefreshing(true);
+    setRefreshError("");
 
     try {
-      const data = await fetchShoppingItems();
+      const data = await loadList("shopping", { refresh: true });
+      if (request !== refreshRequest.current) return;
+      setLoadError("");
       setConfigured(data !== null);
       setItems(data ?? []);
       setExpandedItemId("");
@@ -91,12 +95,14 @@ function ShoppingPage({ snapshot = null, onLoadFailure }) {
       });
     } catch (error) {
       console.error(error);
-      setLoadError("購物清單載入失敗，請稍後再試");
-      onLoadFailure?.(error);
+      if (request !== refreshRequest.current) return;
+      setRefreshError("更新失敗，目前顯示上次資料，請稍後再試。");
+      if (getCachedList("shopping") === undefined) onLoadFailure?.(error);
     } finally {
-      setLoading(false);
+      refreshPending.current = false;
+      if (request === refreshRequest.current) { setRefreshing(false); setLoading(false); }
     }
-  }
+  }, [snapshot, onLoadFailure]);
 
   const storeTypes = useMemo(
     () => [...new Set(items.map(item => item?.storeType).filter(Boolean))]
@@ -145,6 +151,7 @@ function ShoppingPage({ snapshot = null, onLoadFailure }) {
 
   return (
     <main className="page page--shopping view-enter">
+      <PullToRefresh enabled={!snapshot} disabled={loading || refreshing} refreshing={refreshing} onRefresh={refreshShoppingItems} />
       <header className="hero shopping-hero">
         <div>
           <p className="eyebrow">Shopping List</p>
@@ -192,10 +199,10 @@ function ShoppingPage({ snapshot = null, onLoadFailure }) {
           type="button"
           className="refresh-button"
           onClick={refreshShoppingItems}
-          disabled={loading || Boolean(snapshot)}
+          disabled={loading || refreshing || Boolean(snapshot)}
         >
-          <span className={loading ? "refresh-icon refresh-icon--spinning" : "refresh-icon"}>↻</span>
-          {loading ? "更新中" : "更新資料"}
+          <span className={loading || refreshing ? "refresh-icon refresh-icon--spinning" : "refresh-icon"}>↻</span>
+          {loading || refreshing ? "更新中" : "更新資料"}
         </button>
       </section>}
 
@@ -211,7 +218,7 @@ function ShoppingPage({ snapshot = null, onLoadFailure }) {
       {(progress.error || progressError) && <div className="shopping-progress-error" role="alert"><span>{progress.error || progressError}</span><button type="button" onClick={() => { setProgress(readProgress()); setProgressError(""); }}>重新讀取進度</button></div>}
       <p className="purchase-message" role="status" aria-live="polite">{progressMessage}</p>
 
-      <section className="shopping-list" aria-live="polite" aria-busy={loading}>
+      <section className="shopping-list" aria-live="polite" aria-busy={loading || refreshing}>
         <div className="shopping-list-heading">
           <h2>{selectedStoreType}</h2>
           {!loading && !loadError && configured && <span>{progress.ids ? `${visibleItems.length} 項${purchaseFilter === "all" ? "商品" : PURCHASE_FILTERS[purchaseFilter]}` : `${storeItems.length} 項商品`}</span>}
@@ -221,6 +228,7 @@ function ShoppingPage({ snapshot = null, onLoadFailure }) {
           <div className="loading-card shopping-loading" role="status">購物清單載入中…</div>
         )}
 
+        {refreshError && <p className="refresh-error" role="alert">{refreshError}</p>}
         {loadError && <div className="state-card state-card--error">{loadError}</div>}
 
         {!loading && !loadError && !configured && (

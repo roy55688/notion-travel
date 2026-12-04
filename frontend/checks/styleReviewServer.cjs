@@ -21,7 +21,7 @@ const shopping = [
 
 function createReviewServer({ tripItems = trips, tripTitle = "", shoppingItems = shopping } = {}) {
   const root = path.resolve(__dirname, "../dist");
-  const scenario = { trips: "normal", shopping: "normal", tripTitle, titleError: false, shoppingItems };
+  const scenario = { trips: "normal", shopping: "normal", tripTitle, titleError: false, shoppingItems, listDelay: 0 };
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, "http://localhost");
@@ -32,11 +32,13 @@ function createReviewServer({ tripItems = trips, tripTitle = "", shoppingItems =
           if (scenario.titleError) { res.writeHead(502); return res.end("{}"); }
           return res.end(JSON.stringify({ title: scenario.tripTitle }));
         }
+        if (scenario.listDelay && /\/(notion|shopping)$/.test(url.pathname)) await new Promise(resolve => setTimeout(resolve, scenario.listDelay));
         if (url.pathname.endsWith("/notion")) {
           if (scenario.trips === "error") { res.writeHead(500); return res.end("{}"); }
           return res.end(JSON.stringify(scenario.trips === "empty" ? [] : tripItems));
         }
         if (url.pathname.endsWith("/shopping")) {
+          if (scenario.shopping === "error") { res.writeHead(500); return res.end("{}"); }
           if (scenario.shopping === "unconfigured") { res.writeHead(204); return res.end(); }
           return res.end(JSON.stringify(scenario.shoppingItems));
         }
