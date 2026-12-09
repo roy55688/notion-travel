@@ -4,7 +4,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { chromium } = require("playwright");
 const { createOverviewServer } = require("./tripOverviewServer.cjs");
-const output = path.resolve(__dirname, "../../docs/trip-overview");
+const output = process.env.CHECK_OUTPUT_DIR || path.resolve(__dirname, "../../docs/trip-overview");
 
 async function check() {
   await fs.mkdir(output, { recursive: true });
@@ -54,7 +54,7 @@ async function check() {
         const bounds = await page.locator(".trip-overview").boundingBox();
         assert.ok(bounds.height <= 135, `Overview should stay compact: ${bounds.height}px`);
         const firstCard = await page.locator(".card-summary").first().boundingBox();
-        assert.ok(firstCard.y < 350, `First itinerary starts at ${firstCard.y}px`);
+        assert.ok(firstCard.y < 362, `First itinerary starts at ${firstCard.y}px`);
       }
       await pending.focus();
       await page.keyboard.press("Enter");

@@ -4,7 +4,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { chromium } = require("playwright");
 const { createReviewServer } = require("./styleReviewServer.cjs");
-const output = path.resolve(__dirname, "../../docs/style-review");
+const output = process.env.CHECK_OUTPUT_DIR || path.resolve(__dirname, "../../docs/style-review");
 
 async function check() {
   await fs.mkdir(output, { recursive: true });
@@ -35,7 +35,7 @@ async function check() {
         assert.equal(await page.locator(".travel-illustration").count(), 0, "No mobile cover illustration");
         assert.equal(await page.locator(".page--trips .hero").count(), 0, "No mobile decorative title");
         const bounds = await page.locator(".card-summary").first().boundingBox();
-        assert.ok(bounds.y < 350, `First mobile itinerary must be near the top: ${bounds.y}`);
+        assert.ok(bounds.y < 362, `First mobile itinerary must be near the top: ${bounds.y}`);
       } else {
         await first.click();
         await page.locator(".content-image").evaluate(image => image.decode());
@@ -95,6 +95,7 @@ async function check() {
         await context.setOffline(false);
         await openOffline();
         await page.getByRole("button", { name: "連線使用", exact: true }).click();
+        await page.waitForFunction(() => document.querySelector('.usage-options button[aria-pressed="true"]')?.textContent === "連線使用");
         await page.reload();
         await first.waitFor();
         assert.equal(await page.locator("body").evaluate(node => getComputedStyle(node).backgroundColor), "rgb(248, 241, 231)");

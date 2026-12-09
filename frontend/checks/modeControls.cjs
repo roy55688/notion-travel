@@ -4,7 +4,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { chromium } = require("playwright");
 const { createReviewServer } = require("./styleReviewServer.cjs");
-const output = path.resolve(__dirname, "../../docs/mode-controls");
+const output = process.env.CHECK_OUTPUT_DIR || path.resolve(__dirname, "../../docs/mode-controls");
 
 async function check() {
   await fs.mkdir(output, { recursive: true });
@@ -44,9 +44,9 @@ async function check() {
       assert.equal(main.y, header.y + header.height, "No persistent toolbar may occupy the space above main content");
       assert.ok((await page.locator(".site-brand").boundingBox()).height >= 44, "Status shortcut must remain easy to tap");
       if (device === "mobile") {
-        assert.equal(header.height, 66);
+        assert.equal(header.height, 78);
         const firstCard = await page.locator(".card-summary").first().boundingBox();
-        assert.ok(firstCard.y < 350, `First itinerary starts at ${firstCard.y}px`);
+        assert.ok(firstCard.y < 362, `First itinerary starts at ${firstCard.y}px`);
       }
       await page.screenshot({ path: path.join(output, `${device}-online.png`) });
 

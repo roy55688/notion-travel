@@ -176,7 +176,7 @@ function ShoppingPage({ snapshot = null, onLoadFailure }) {
           </select>
         </label>}
         <label className="store-filter">
-          <span>商店類型</span>
+          <span className="sr-only">商店類型</span>
           <select
             aria-label="商店類型"
             value={selectedStoreType}
