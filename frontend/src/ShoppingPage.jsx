@@ -17,7 +17,6 @@ function ShoppingPage({ snapshot = null, onLoadFailure }) {
   const [selectedStoreType, setSelectedStoreType] = useState(ALL_STORE_TYPES);
   const [selectedOwner, setSelectedOwner] = useState(readOwnerPreference);
   const [ownerError, setOwnerError] = useState("");
-  const [expandedItemId, setExpandedItemId] = useState("");
   const [loading, setLoading] = useState(() => !snapshot && getCachedList("shopping") === undefined);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState("");
@@ -86,7 +85,6 @@ function ShoppingPage({ snapshot = null, onLoadFailure }) {
       setLoadError("");
       setConfigured(data !== null);
       setItems(data ?? []);
-      setExpandedItemId("");
       setSelectedStoreType(current => {
         const availableTypes = new Set((data ?? []).map(item => item?.storeType).filter(Boolean));
         return current === ALL_STORE_TYPES || availableTypes.has(current)
@@ -166,7 +164,6 @@ function ShoppingPage({ snapshot = null, onLoadFailure }) {
           <select aria-label="擁有者" value={activeOwner} onChange={event => {
             const owner = event.target.value;
             setSelectedOwner(owner);
-            setExpandedItemId("");
             try {
               localStorage.setItem(SHOPPING_OWNER_KEY, owner);
               setOwnerError("");
@@ -185,7 +182,6 @@ function ShoppingPage({ snapshot = null, onLoadFailure }) {
             value={selectedStoreType}
             onChange={event => {
               setSelectedStoreType(event.target.value);
-              setExpandedItemId("");
             }}
           >
             <option value={ALL_STORE_TYPES}>{ALL_STORE_TYPES}</option>
@@ -210,9 +206,9 @@ function ShoppingPage({ snapshot = null, onLoadFailure }) {
 
       {configured && <div className="shopping-progress-controls">
         <div className="purchase-filters" role="group" aria-label="購買狀態篩選">
-          {Object.entries(PURCHASE_FILTERS).map(([key, label]) => <button key={key} type="button" aria-pressed={purchaseFilter === key} disabled={!progress.ids || loading} onClick={() => { setPurchaseFilter(key); setExpandedItemId(""); }}>{label}<span>{progress.ids ? counts[key] : "—"}</span></button>)}
+          {Object.entries(PURCHASE_FILTERS).map(([key, label]) => <button key={key} type="button" aria-pressed={purchaseFilter === key} disabled={!progress.ids || loading} onClick={() => setPurchaseFilter(key)}>{label}<span>{progress.ids ? counts[key] : "—"}</span></button>)}
         </div>
-        <p className="purchase-local-hint">勾選自動保存在此瀏覽器，不會修改 Notion。</p>
+        <p className="purchase-local-hint">勾選自動保存在此瀏覽器，不會修改 Notion。<br />點商品名稱可搜尋 Google 圖片，需要網路連線。</p>
       </div>}
 
       {(progress.error || progressError) && <div className="shopping-progress-error" role="alert"><span>{progress.error || progressError}</span><button type="button" onClick={() => { setProgress(readProgress()); setProgressError(""); }}>重新讀取進度</button></div>}
@@ -242,22 +238,25 @@ function ShoppingPage({ snapshot = null, onLoadFailure }) {
         )}
 
         {!loadError && visibleItems.map(item => {
-          const expanded = expandedItemId === item.id;
+          const name = item.name || "未命名商品";
           const purchased = progress.ids?.has(item.id) || false;
 
           return (
             <article
               key={item.id}
-              className={`shopping-card ${expanded ? "shopping-card--expanded" : ""} ${purchased ? "shopping-card--purchased" : ""}`}
+              className={`shopping-card ${purchased ? "shopping-card--purchased" : ""}`}
             >
               <div className="shopping-card-top">
                 <label className="purchase-check">
-                  <input type="checkbox" aria-label={`已購買：${item.name || "未命名商品"}`} checked={purchased} disabled={!progress.ids || !item.id} onChange={event => togglePurchased(item, event.target.checked)} />
+                  <input type="checkbox" aria-label={`已購買：${name}`} checked={purchased} disabled={!progress.ids || !item.id} onChange={event => togglePurchased(item, event.target.checked)} />
                 </label>
-                <button type="button" className="shopping-item-toggle" onClick={() => setExpandedItemId(expanded ? "" : item.id)} aria-expanded={expanded} aria-controls={`shopping-description-${item.id}`}>
-                <span className="shopping-card-main">
-                  <span className="shopping-card-title">{item.name || "未命名商品"}</span>
-                  <span className="shopping-card-meta">
+                <div className="shopping-card-main">
+                  <h3 className="shopping-card-title">
+                    <a className="shopping-image-search" href={`https://www.google.com/search?udm=2&q=${encodeURIComponent(name)}`} target="_blank" rel="noopener noreferrer" aria-label={`找圖片：${name}（Google，新分頁）`}>
+                      {name}<svg className="shopping-search-mark" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" /></svg>
+                    </a>
+                  </h3>
+                  <div className="shopping-card-meta">
                     {owners.length > 1 && item.owner && <span className="shopping-badge">{item.owner}</span>}
                     {item.productType && (
                       <span className="shopping-badge shopping-badge--product">
@@ -269,15 +268,10 @@ function ShoppingPage({ snapshot = null, onLoadFailure }) {
                         {item.store}
                       </span>
                     )}
-                  </span>
-                </span>
-                <span className="shopping-card-arrow" aria-hidden="true">⌄</span>
-                </button>
+                  </div>
+                  {item.description && <p className="shopping-description">{item.description}</p>}
+                </div>
               </div>
-
-              <span className="shopping-description" id={`shopping-description-${item.id}`} hidden={!expanded}>
-                {item.description || "目前沒有商品說明"}
-              </span>
             </article>
           );
         })}

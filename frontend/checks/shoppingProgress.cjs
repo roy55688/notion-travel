@@ -5,7 +5,7 @@ const path = require("node:path");
 const { chromium } = require("playwright");
 const { createReviewServer, shopping } = require("./styleReviewServer.cjs");
 const PREFIX = "notion-travel-shopping-purchased-v1:";
-const output = path.resolve(__dirname, "../../docs/shopping-progress");
+const output = process.env.CHECK_OUTPUT_DIR || path.resolve(__dirname, "../../docs/shopping-progress");
 const teaName = "帶一罐宇治焙茶回家";
 const paperName = "一張京都的手印明信片";
 
@@ -46,8 +46,29 @@ async function check() {
       await page.goto(`${origin}/shopping`);
       await waitList();
       assert.equal(await page.locator(".shopping-card").count(), 3);
-      // Expanding a description must not change the checkbox or call a write API.
-      await page.getByRole("button", { name: new RegExp(`^${teaName}`) }).click();
+      // Descriptions are always visible; searching must not change purchase progress.
+      assert.equal(await page.getByText(shopping[0].description, { exact: true }).isVisible(), true);
+      assert.equal(await page.locator(".shopping-item-toggle, .shopping-card-arrow").count(), 0);
+      const searchLink = page.getByRole("link", { name: `找圖片：${teaName}（Google，新分頁）`, exact: true });
+      const searchUrl = new URL(await searchLink.getAttribute("href"));
+      assert.equal(searchUrl.searchParams.get("q"), teaName);
+      assert.equal(searchUrl.searchParams.get("udm"), "2");
+      assert.equal(await searchLink.getAttribute("target"), "_blank");
+      assert.equal(await searchLink.getAttribute("rel"), "noopener noreferrer");
+      const checkboxBounds = await page.locator(".purchase-check").first().boundingBox();
+      const searchBounds = await searchLink.boundingBox();
+      assert.ok(checkboxBounds.width >= 44 && checkboxBounds.height >= 44);
+      assert.ok(searchBounds.height >= 44);
+      assert.ok(checkboxBounds.x + checkboxBounds.width <= searchBounds.x);
+      await context.route("https://www.google.com/**", route => route.fulfill({ contentType: "text/html", body: "<title>Image search link check</title>" }));
+      const beforeSearch = shoppingRequests.length;
+      const popupPromise = page.waitForEvent("popup");
+      await searchLink.click();
+      const popup = await popupPromise;
+      await popup.waitForLoadState();
+      assert.equal(new URL(popup.url()).searchParams.get("q"), teaName);
+      await popup.close();
+      assert.equal(shoppingRequests.length, beforeSearch);
       assert.equal(await checkbox(teaName).isChecked(), false);
       const beforeCheck = shoppingRequests.length;
       await checkbox(teaName).click();
@@ -67,13 +88,15 @@ async function check() {
       await refresh();
       assert.equal(await checkbox(teaName).isChecked(), true);
 
-      shopping[0].name = "更名後的焙茶";
+      shopping[0].name = "焙茶 & ほうじ茶 + 60g #限定";
       await refresh();
-      assert.equal(await checkbox("更名後的焙茶").isChecked(), true);
+      assert.equal(await checkbox(shopping[0].name).isChecked(), true);
+      assert.equal(new URL(await page.locator(".shopping-image-search").first().getAttribute("href")).searchParams.get("q"), shopping[0].name);
       shopping[0].name = teaName;
       shopping.push({ id: "new-item", name: "新增的旅行小物", storeType: "選物店" });
       await refresh();
       assert.equal(await checkbox("新增的旅行小物").isChecked(), false);
+      assert.equal(await page.locator(".shopping-card").filter({ hasText: "新增的旅行小物" }).locator(".shopping-description").count(), 0);
       shopping.pop();
       await refresh();
 
@@ -131,11 +154,14 @@ async function check() {
         await page.getByRole("button", { name: "儲存供離線使用", exact: true }).click();
         await page.getByRole("status").filter({ hasText: "離線版本已保存" }).waitFor({ timeout: 45000 });
         await page.getByRole("button", { name: "離線使用", exact: true }).click();
+        await page.waitForFunction(() => document.querySelector('.usage-options button[aria-pressed="true"]')?.textContent === "離線使用");
         await context.setOffline(true);
         await page.reload();
         await waitList();
         await filter("全部");
         assert.equal(await checkbox(teaName).isChecked(), true);
+        assert.equal(await page.getByText(shopping[0].description, { exact: true }).isVisible(), true);
+        assert.equal(await page.locator(".shopping-image-search").first().getAttribute("target"), "_blank");
         const offlineRequests = shoppingRequests.length;
         await checkbox(paperName).click();
         assert.equal(await checkbox(paperName).isChecked(), true);
@@ -178,7 +204,7 @@ async function check() {
 
       assert.ok(shoppingRequests.every(method => method === "GET"), "Browser purchases must never call a write API");
       assert.deepEqual(errors, []);
-      results.push({ device, status: "pass", checks: ["separate-check-and-description", "filter-counts", "reload-refresh-rename", "new-item", "same-browser-tabs", "separate-browser", "reset-all-and-cancel", "storage-failure", "responsive", ...(device === "mobile" ? ["offline-check-reload", "download-preserves-progress", "offline-reset-preserves-download", "clear-download-preserves-progress"] : [])] });
+      results.push({ device, status: "pass", checks: ["always-visible-description", "image-search-separate-tab", "encoded-search-query", "separate-check-and-search", "filter-counts", "reload-refresh-rename", "new-item", "same-browser-tabs", "separate-browser", "reset-all-and-cancel", "storage-failure", "responsive", ...(device === "mobile" ? ["offline-check-reload", "download-preserves-progress", "offline-reset-preserves-download", "clear-download-preserves-progress"] : [])] });
       await context.close();
       console.log(`PASS ${device}: local progress, filters, reload, refresh, reset, storage errors${device === "mobile" ? ", real offline workflow" : ""}`);
     }

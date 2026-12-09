@@ -53,7 +53,6 @@ async function check() {
       assert.equal(await page.locator(".image-modal-close").evaluate(node => getComputedStyle(node).backgroundColor), "rgb(255, 251, 245)");
       await page.keyboard.press("Escape");
       await page.getByRole("button", { name: "購物清單", exact: true }).click();
-      await page.getByRole("button", { name: /^帶一罐宇治焙茶回家/ }).click();
       await page.getByText("挑一款適合每天喝的焙茶，小罐裝也方便分享。", { exact: true }).waitFor();
       await page.screenshot({ path: path.join(output, `${device}-shopping.png`), fullPage: device === "desktop" });
       await page.getByRole("combobox").selectOption("選物店");
