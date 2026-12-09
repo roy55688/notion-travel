@@ -248,7 +248,6 @@ function ShoppingPage({ snapshot = null, onLoadFailure }) {
                     </a>
                   </h3>
                   <div className="shopping-card-meta">
-                    {item.owner && <span className="shopping-badge">{item.owner}</span>}
                     {item.productType && (
                       <span className="shopping-badge shopping-badge--product">
                         {item.productType}
