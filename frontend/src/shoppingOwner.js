@@ -11,5 +11,5 @@ export function getShoppingOwners(items) {
 }
 
 export function getActiveOwner(owners, selectedOwner) {
-  return owners.length > 1 && owners.includes(selectedOwner) ? selectedOwner : "";
+  return owners.includes(selectedOwner) ? selectedOwner : "";
 }

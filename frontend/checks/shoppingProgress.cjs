@@ -4,6 +4,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { chromium } = require("playwright");
 const { createReviewServer, shopping } = require("./styleReviewServer.cjs");
+const { pullToRefresh } = require("./pullToRefresh.cjs");
 const PREFIX = "notion-travel-shopping-purchased-v1:";
 const output = process.env.CHECK_OUTPUT_DIR || path.resolve(__dirname, "../../docs/shopping-progress");
 const teaName = "帶一罐宇治焙茶回家";
@@ -28,10 +29,7 @@ async function check() {
       const checkbox = name => page.getByRole("checkbox", { name: `已購買：${name}`, exact: true });
       const filter = label => page.getByRole("group", { name: "購買狀態篩選", exact: true }).getByRole("button", { name: new RegExp(`^${label}`) }).click();
       const waitList = () => page.locator(".shopping-card").first().waitFor();
-      const refresh = async () => {
-        await page.locator(".refresh-button").click();
-        await page.waitForFunction(() => !document.querySelector(".refresh-button").disabled);
-      };
+      const refresh = () => pullToRefresh(page);
       const settings = async () => {
         const details = page.locator("details.shopping-settings");
         if (!await details.evaluate(node => node.open)) await details.locator("summary").click();
@@ -114,7 +112,7 @@ async function check() {
       assert.equal(await separatePage.getByRole("checkbox", { name: `已購買：${teaName}`, exact: true }).isChecked(), false);
       await separate.close();
 
-      await page.getByRole("combobox").selectOption("選物店");
+      await page.getByRole("combobox", { name: "商店類型", exact: true }).selectOption("選物店");
       assert.equal(await page.locator(".shopping-card").count(), 1);
       await settings();
       await page.screenshot({ path: path.join(output, `${device}-reset.png`) });
@@ -122,7 +120,7 @@ async function check() {
       assert.equal(await checkbox(paperName).isChecked(), true);
       await settings();
       await confirmReset();
-      await page.getByRole("combobox").selectOption("全部商店類型");
+      await page.getByRole("combobox", { name: "商店類型", exact: true }).selectOption("全部商店類型");
       await filter("全部");
       assert.equal(await checkbox(teaName).isChecked(), false);
       assert.equal(await checkbox(paperName).isChecked(), false);
@@ -184,13 +182,13 @@ async function check() {
 
         await context.setOffline(true);
         const snapshotBefore = await page.evaluate(async () => (await (await (await caches.open("notion-travel-offline-v1")).match("/__offline__/snapshot")).json()).cacheName);
-        await page.getByRole("combobox").selectOption("選物店");
+        await page.getByRole("combobox", { name: "商店類型", exact: true }).selectOption("選物店");
         await settings();
         await confirmReset();
         assert.equal(await page.evaluate(prefix => Object.keys(localStorage).filter(key => key.startsWith(prefix)).length, PREFIX), 0);
         assert.equal(await page.evaluate(async () => (await (await (await caches.open("notion-travel-offline-v1")).match("/__offline__/snapshot")).json()).cacheName), snapshotBefore);
         assert.equal(await page.getByRole("button", { name: "離線使用", exact: true }).getAttribute("aria-pressed"), "true");
-        await page.getByRole("combobox").selectOption("全部商店類型");
+        await page.getByRole("combobox", { name: "商店類型", exact: true }).selectOption("全部商店類型");
         await filter("全部");
         await checkbox(teaName).click();
         await context.setOffline(false);

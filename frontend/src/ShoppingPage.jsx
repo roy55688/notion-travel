@@ -158,23 +158,7 @@ function ShoppingPage({ snapshot = null, onLoadFailure }) {
         </div>
       </header>
 
-      {configured && <section className="shopping-toolbar" aria-label="購物清單篩選與更新">
-        {owners.length > 1 && <label className="store-filter owner-filter">
-          <span>擁有者</span>
-          <select aria-label="擁有者" value={activeOwner} onChange={event => {
-            const owner = event.target.value;
-            setSelectedOwner(owner);
-            try {
-              localStorage.setItem(SHOPPING_OWNER_KEY, owner);
-              setOwnerError("");
-            } catch {
-              setOwnerError("已切換擁有者，但無法記住選擇。請檢查瀏覽器儲存設定。");
-            }
-          }}>
-            <option value="">全部</option>
-            {owners.map(owner => <option key={owner} value={owner}>{owner}</option>)}
-          </select>
-        </label>}
+      {configured && <section className="shopping-toolbar" aria-label="購物清單篩選">
         <label className="store-filter">
           <span className="sr-only">商店類型</span>
           <select
@@ -191,18 +175,25 @@ function ShoppingPage({ snapshot = null, onLoadFailure }) {
           </select>
         </label>
 
-        <button
-          type="button"
-          className="refresh-button"
-          onClick={refreshShoppingItems}
-          disabled={loading || refreshing || Boolean(snapshot)}
-        >
-          <span className={loading || refreshing ? "refresh-icon refresh-icon--spinning" : "refresh-icon"}>↻</span>
-          {loading || refreshing ? "更新中" : "更新資料"}
-        </button>
+        {items.length > 0 && <label className="store-filter owner-filter">
+          <span className="sr-only">擁有者</span>
+          <select aria-label="擁有者" value={activeOwner} onChange={event => {
+            const owner = event.target.value;
+            setSelectedOwner(owner);
+            try {
+              localStorage.setItem(SHOPPING_OWNER_KEY, owner);
+              setOwnerError("");
+            } catch {
+              setOwnerError("已切換擁有者，但無法記住選擇。請檢查瀏覽器儲存設定。");
+            }
+          }}>
+            <option value="">全部</option>
+            {owners.map(owner => <option key={owner} value={owner}>{owner}</option>)}
+          </select>
+        </label>}
       </section>}
 
-      {owners.length > 1 && ownerError && <p className="shopping-progress-error" role="alert">{ownerError}</p>}
+      {items.length > 0 && ownerError && <p className="shopping-progress-error" role="alert">{ownerError}</p>}
 
       {configured && <div className="shopping-progress-controls">
         <div className="purchase-filters" role="group" aria-label="購買狀態篩選">
@@ -257,7 +248,7 @@ function ShoppingPage({ snapshot = null, onLoadFailure }) {
                     </a>
                   </h3>
                   <div className="shopping-card-meta">
-                    {owners.length > 1 && item.owner && <span className="shopping-badge">{item.owner}</span>}
+                    {item.owner && <span className="shopping-badge">{item.owner}</span>}
                     {item.productType && (
                       <span className="shopping-badge shopping-badge--product">
                         {item.productType}

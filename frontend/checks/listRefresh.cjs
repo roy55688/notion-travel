@@ -112,7 +112,16 @@ async function check() {
       // Short, horizontal, cancelled and below-top gestures must not refresh.
       const ignored = counts.notion;
       await pull(35);
-      await pull(20, 5, 160);
+      // Avoid Chrome's native history swipe when checking the app's horizontal-gesture guard.
+      await page.evaluate(() => {
+        const send = (type, points) => document.documentElement.dispatchEvent(new TouchEvent(type, {
+          bubbles: true, cancelable: true,
+          touches: points.map(([clientX, clientY]) => new Touch({ identifier: 0, target: document.documentElement, clientX, clientY }))
+        }));
+        send("touchstart", [[100, 120]]);
+        send("touchmove", [[260, 140]]);
+        send("touchend", []);
+      });
       await touch("touchStart", 5, 120);
       await touch("touchMove", 5, 290);
       await touch("touchCancel");
@@ -155,7 +164,7 @@ async function check() {
       await page.getByRole("checkbox", { name: "已購買：購物 v2", exact: true }).click();
       await page.getByRole("button", { name: /^全部/ }).click();
       server.scenario.shoppingItems = [{ ...shopping[0], name: "購物 v3" }];
-      await page.getByRole("button", { name: /更新資料$/ }).click();
+      await top(); await pull();
       await page.locator(".shopping-card-title").filter({ hasText: "購物 v3" }).waitFor();
       assert.equal(await page.getByRole("checkbox", { name: "已購買：購物 v3", exact: true }).isChecked(), true);
       server.scenario.shopping = "error";
@@ -168,7 +177,7 @@ async function check() {
       server.scenario.listDelay = 700;
       server.scenario.shoppingItems = [{ ...shopping[0], name: "購物 v4" }];
       const duringSwitch = counts.shopping;
-      await page.getByRole("button", { name: /更新資料$/ }).click();
+      await top(); await pull();
       await go("行程清單");
       await go("購物清單");
       await page.getByRole("button", { name: /^全部/ }).click();
@@ -191,14 +200,15 @@ async function check() {
       await waitIdle();
       assert.equal(counts.shopping, retryCount + 1);
 
-      // Saved offline snapshot stays separate and disables both refresh paths.
+      // Saved offline snapshot stays separate and disables pull-to-refresh.
       await page.locator(".site-brand").click();
       await page.getByRole("button", { name: "離線使用", exact: true }).click();
       await page.waitForFunction(() => document.querySelector('.brand-source')?.textContent.includes('離線版本'));
       await context.setOffline(true);
       await page.getByRole("button", { name: /^全部/ }).click();
       await page.locator(".shopping-card-title").filter({ hasText: "購物 v1" }).waitFor();
-      assert.equal(await page.getByRole("button", { name: /更新資料$/ }).isDisabled(), true);
+      assert.equal(await page.locator(".shopping-toolbar button").count(), 0);
+      assert.equal(await page.getByRole("combobox", { name: "擁有者", exact: true }).isEnabled(), true);
       const offline = { ...counts };
       await top(); await pull();
       await go("行程清單");

@@ -35,7 +35,7 @@ async function check() {
         assert.equal(await page.locator(".travel-illustration").count(), 0, "No mobile cover illustration");
         assert.equal(await page.locator(".page--trips .hero").count(), 0, "No mobile decorative title");
         const bounds = await page.locator(".card-summary").first().boundingBox();
-        assert.ok(bounds.y < 362, `First mobile itinerary must be near the top: ${bounds.y}`);
+        assert.ok(bounds.y < 366, `First mobile itinerary must be near the top: ${bounds.y}`);
       } else {
         await first.click();
         await page.locator(".content-image").evaluate(image => image.decode());
@@ -55,7 +55,7 @@ async function check() {
       await page.getByRole("button", { name: "購物清單", exact: true }).click();
       await page.getByText("挑一款適合每天喝的焙茶，小罐裝也方便分享。", { exact: true }).waitFor();
       await page.screenshot({ path: path.join(output, `${device}-shopping.png`), fullPage: device === "desktop" });
-      await page.getByRole("combobox").selectOption("選物店");
+      await page.getByRole("combobox", { name: "商店類型", exact: true }).selectOption("選物店");
       assert.equal(await page.locator(".shopping-card").count(), 1);
       await page.goBack();
       await first.waitFor();

@@ -5,6 +5,7 @@ const path = require("node:path");
 const os = require("node:os");
 const { chromium } = require("playwright");
 const { createReviewServer } = require("./styleReviewServer.cjs");
+const { pullToRefresh } = require("./pullToRefresh.cjs");
 
 async function check() {
   const items = [
@@ -41,6 +42,12 @@ async function check() {
       await expectCards(items.map(item => item.name));
       assert.equal(await owner.inputValue(), "");
       assert.deepEqual(new Set(await owner.locator("option").allTextContents()), new Set(["全部", "小明", "小華"]));
+      assert.equal(await page.locator(".shopping-toolbar button").count(), 0);
+      const ownerBox = await owner.boundingBox();
+      const storeBox = await store.boundingBox();
+      assert.equal(ownerBox.height, 44);
+      assert.equal(ownerBox.y, storeBox.y);
+      assert.ok(ownerBox.x > storeBox.x);
       await page.screenshot({ path: path.join(output, `all-${width}.png`) });
       await owner.selectOption("小明");
       await expectCards([items[0].name, items[3].name]);
@@ -66,14 +73,29 @@ async function check() {
 
       for (const single of [items.filter(item => item.owner !== "小華"), items.map(({ owner: ignored, ...item }) => item)]) {
         server.scenario.shoppingItems = single;
-        await page.getByRole("button", { name: /更新資料$/ }).click();
-        await expectCards(single.map(item => item.name));
-        assert.equal(await owner.count(), 0);
+        await pullToRefresh(page);
+        const hasOwner = single.some(item => item.owner);
+        await expectCards(single.filter(item => !hasOwner || item.owner === "小明").map(item => item.name));
+        assert.equal(await owner.isVisible(), true);
+        assert.equal(await owner.inputValue(), hasOwner ? "小明" : "");
+        assert.deepEqual(await owner.locator("option").allTextContents(), hasOwner ? ["全部", "小明"] : ["全部"]);
+        if (hasOwner) {
+          await owner.selectOption("");
+          await expectCards(single.map(item => item.name));
+          await owner.selectOption("小明");
+        }
       }
       server.scenario.shoppingItems = items;
-      await page.getByRole("button", { name: /更新資料$/ }).click();
+      await pullToRefresh(page);
       await expectCards([items[0].name, items[3].name]);
       assert.equal(await owner.inputValue(), "小明");
+      server.scenario.shoppingItems = [];
+      await pullToRefresh(page);
+      await expectCards([]);
+      assert.equal(await owner.count(), 0);
+      server.scenario.shoppingItems = items;
+      await pullToRefresh(page);
+      await expectCards([items[0].name, items[3].name]);
       await page.evaluate(() => localStorage.setItem("notion-travel-shopping-owner-v1", "不存在的旅伴"));
       await page.reload();
       await expectCards(items.map(item => item.name));
@@ -87,6 +109,7 @@ async function check() {
       await page.getByRole("button", { name: "儲存供離線使用", exact: true }).click();
       await page.getByRole("status").filter({ hasText: "離線版本已保存" }).waitFor();
       await page.getByRole("button", { name: "離線使用", exact: true }).click();
+      await page.waitForFunction(() => document.querySelector('.usage-options button[aria-pressed="true"]')?.textContent === "離線使用");
       await context.setOffline(true);
       await page.reload();
       await expectCards([items[0].name, items[3].name]);

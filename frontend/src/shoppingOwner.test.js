@@ -9,9 +9,10 @@ test("從整份清單收集不重複名稱，空值與舊版離線商品不列�
   assert.ok(owners.includes("小華"));
 });
 
-test("至少兩個名稱才套用記住的選項；第一次、全部與不存在的名稱都顯示全部", () => {
+test("單一或多位擁有者都套用記住的選項；第一次、全部與不存在的名稱都顯示全部", () => {
   assert.equal(getActiveOwner([], "小明"), "");
-  assert.equal(getActiveOwner(["小明"], "小明"), "");
+  assert.equal(getActiveOwner(["小明"], "小明"), "小明");
+  assert.equal(getActiveOwner(["小明"], ""), "");
   assert.equal(getActiveOwner(["小明", "小華"], "小明"), "小明");
   assert.equal(getActiveOwner(["小明", "小華"], ""), "");
   assert.equal(getActiveOwner(["小明", "小華"], "小美"), "");
