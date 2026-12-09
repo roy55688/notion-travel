@@ -19,9 +19,9 @@ const shopping = [
   { id: "sweet", name: "季節限定的和菓子", productType: "茶與點心", storeType: "和菓子店", store: "祇園商店街", description: "挑一盒當季口味，購買前確認保存期限。" },
 ];
 
-function createReviewServer({ tripItems = trips, tripTitle = "", shoppingItems = shopping } = {}) {
+function createReviewServer({ tripItems = trips, tripTitle = "", shoppingItems = shopping, packingItems = [] } = {}) {
   const root = path.resolve(__dirname, "../dist");
-  const scenario = { trips: "normal", shopping: "normal", tripTitle, titleError: false, shoppingItems, listDelay: 0 };
+  const scenario = { trips: "normal", shopping: "normal", tripTitle, titleError: false, shoppingItems, packingItems, packing: "normal", listDelay: 0 };
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, "http://localhost");
@@ -32,7 +32,7 @@ function createReviewServer({ tripItems = trips, tripTitle = "", shoppingItems =
           if (scenario.titleError) { res.writeHead(502); return res.end("{}"); }
           return res.end(JSON.stringify({ title: scenario.tripTitle }));
         }
-        if (scenario.listDelay && /\/(notion|shopping)$/.test(url.pathname)) await new Promise(resolve => setTimeout(resolve, scenario.listDelay));
+        if (scenario.listDelay && /\/(notion|shopping|packing)$/.test(url.pathname)) await new Promise(resolve => setTimeout(resolve, scenario.listDelay));
         if (url.pathname.endsWith("/notion")) {
           if (scenario.trips === "error") { res.writeHead(500); return res.end("{}"); }
           return res.end(JSON.stringify(scenario.trips === "empty" ? [] : tripItems));
@@ -41,6 +41,11 @@ function createReviewServer({ tripItems = trips, tripTitle = "", shoppingItems =
           if (scenario.shopping === "error") { res.writeHead(500); return res.end("{}"); }
           if (scenario.shopping === "unconfigured") { res.writeHead(204); return res.end(); }
           return res.end(JSON.stringify(scenario.shoppingItems));
+        }
+        if (url.pathname.endsWith("/packing")) {
+          if (scenario.packing === "error") { res.writeHead(500); return res.end("{}"); }
+          if (scenario.packing === "unconfigured") { res.writeHead(204); return res.end(); }
+          return res.end(JSON.stringify(scenario.packingItems));
         }
         if (url.pathname.endsWith("/page")) return res.end(JSON.stringify({ content: url.searchParams.get("id") === "river" ? [] : [
           { type: "paragraph", text: "從三條大橋出發，沿著鴨川往南走。找個靠窗的位置，讓今天從一杯熱咖啡開始。" },

@@ -1,7 +1,7 @@
 {
-  "name": "旅途之間｜旅行行程與購物清單",
+  "name": "旅途之間｜旅行行程、購物與行李清單",
   "short_name": "旅途之間",
-  "description": "從 Notion 同步旅行行程與待購買商品。",
+  "description": "從 Notion 同步旅行行程、購物與行李清單。",
   "lang": "zh-Hant-TW",
   "start_url": "/",
   "scope": "/",

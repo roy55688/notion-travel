@@ -54,7 +54,7 @@ async function check() {
         const bounds = await page.locator(".trip-overview").boundingBox();
         assert.ok(bounds.height <= 135, `Overview should stay compact: ${bounds.height}px`);
         const firstCard = await page.locator(".card-summary").first().boundingBox();
-        assert.ok(firstCard.y < 366, `First itinerary starts at ${firstCard.y}px`);
+        assert.ok(firstCard.y < (await page.locator(".site-header").boundingBox()).height + 284, `First itinerary starts at ${firstCard.y}px`);
       }
       await pending.focus();
       await page.keyboard.press("Enter");

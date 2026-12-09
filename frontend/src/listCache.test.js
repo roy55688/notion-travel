@@ -77,3 +77,17 @@ test("清除快取後會重抓，先前仍在進行的請求不會覆寫新快�
   await old;
   assert.deepEqual(getCachedList("notion"), [{ id: "new" }]);
 });
+
+test("行李清單有獨立快取，204 未啟用與無效回應不影響其他清單", async t => {
+  let packing = () => Response.json([{ id: "passport" }]);
+  t.mock.method(globalThis, "fetch", async url => url.includes("packing") ? packing() : Response.json([{ id: "tea" }]));
+  await loadList("shopping");
+  assert.deepEqual(await loadList("packing"), [{ id: "passport" }]);
+  packing = () => Response.json(null);
+  await assert.rejects(loadList("packing", { refresh: true }));
+  assert.deepEqual(getCachedList("packing"), [{ id: "passport" }]);
+  packing = () => new Response(null, { status: 204 });
+  assert.equal(await loadList("packing", { refresh: true }), null);
+  assert.equal(await loadList("packing"), null);
+  assert.deepEqual(getCachedList("shopping"), [{ id: "tea" }]);
+});

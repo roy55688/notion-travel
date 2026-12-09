@@ -42,7 +42,8 @@ async function check() {
       else if (url.pathname.endsWith("/shopping")) {
         if (!shoppingEnabled) { res.writeHead(204); res.end(); return; }
         res.end(JSON.stringify([{ id: "s", name: `Shopping v${version}`, description: "Buy this", storeType: "日用品" }]));
-      } else res.end(JSON.stringify({ content: [
+      } else if (url.pathname.endsWith("/packing")) { res.writeHead(204); res.end(); }
+      else res.end(JSON.stringify({ content: [
         { type: "paragraph", text: `Note ${url.searchParams.get("id")} v${version}` },
         { type: "image", url: imageUrl, caption: "Saved image" }
       ] }));
@@ -136,15 +137,15 @@ async function check() {
     await context.setOffline(false);
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
     await page.getByRole("button", { name: /購物清單/ }).click();
-    await page.getByRole("button", { name: /Shopping v1/ }).waitFor();
+    await page.getByRole("link", { name: /Shopping v1/ }).waitFor();
     assert.deepEqual(networkRequests.slice(beforeOffline).filter(url => url !== "/sw.js"), [], "Saved mode must not wait for navigation, assets or APIs even when navigator.onLine is true");
     stallNetwork = false;
     version = 2;
     await openOffline();
     await page.getByRole("button", { name: "連線使用", exact: true }).click();
-    await page.getByRole("button", { name: /Shopping v2/ }).waitFor();
+    await page.getByRole("link", { name: /Shopping v2/ }).waitFor();
     await page.reload();
-    await page.getByRole("button", { name: /Shopping v2/ }).waitFor();
+    await page.getByRole("link", { name: /Shopping v2/ }).waitFor();
     await openOffline();
     assert.equal(await page.getByRole("button", { name: "連線使用", exact: true }).getAttribute("aria-pressed"), "true");
     assert.equal((await readSaved()).savedAt, first.savedAt, "Mode switches must not replace the saved snapshot");
@@ -174,16 +175,16 @@ async function check() {
     await page.getByRole("button", { name: "Trip a v1", exact: true }).click();
     await page.getByText("Note a v1", { exact: true }).waitFor();
     await page.getByRole("button", { name: /購物清單/ }).click();
-    await page.getByRole("button", { name: /Shopping v1/ }).waitFor();
+    await page.getByRole("link", { name: /Shopping v1/ }).waitFor();
     await page.reload();
-    await page.getByRole("button", { name: /Shopping v1/ }).click();
+    await page.getByRole("link", { name: /Shopping v1/ }).waitFor();
     await page.getByText("Buy this", { exact: true }).waitFor();
 
     version = 2;
     await context.setOffline(false);
     // New Chromium pages can report onLine=true during network emulation; exercise the browser event explicitly.
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
-    await page.getByRole("button", { name: /Shopping v2/ }).waitFor();
+    await page.getByRole("link", { name: /Shopping v2/ }).waitFor();
     assert.equal(await page.locator('.site-brand[data-source="offline"]').count(), 0);
     assert.equal((await readSaved()).savedAt, first.savedAt, "Online reads must not silently replace the snapshot");
 

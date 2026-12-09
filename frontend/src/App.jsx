@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import "./App.css";
 import ShoppingPage from "./ShoppingPage.jsx";
 import TripPage from "./TripPage.jsx";
+import PackingPage from "./PackingPage.jsx";
 import { getView } from "./viewRoute.js";
 import { clearSnapshot, readSnapshot, readUsageMode, saveSnapshot, writeUsageMode } from "./offline.js";
 import { clearListCache } from "./listCache.js";
@@ -30,7 +31,7 @@ function App() {
   }, [ready, snapshot, revision]);
 
   useEffect(() => {
-    document.title = `${siteTitle}｜旅行行程與購物清單`;
+    document.title = `${siteTitle}｜旅行行程、購物與行李清單`;
   }, [siteTitle]);
 
   const returnOnline = useCallback(() => {
@@ -161,7 +162,7 @@ function App() {
   }, []);
 
   function navigate(nextView) {
-    const path = nextView === "shopping" ? "/shopping" : "/";
+    const path = nextView === "trips" ? "/" : `/${nextView}`;
     window.history.pushState({}, "", path);
     setView(nextView);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -191,6 +192,7 @@ function App() {
         <nav className="site-nav" aria-label="主要功能">
           <button type="button" aria-current={view === "trips" ? "page" : undefined} onClick={() => view !== "trips" && navigate("trips")}>行程清單</button>
           <button type="button" aria-current={view === "shopping" ? "page" : undefined} onClick={() => view !== "shopping" && navigate("shopping")}>購物清單</button>
+          <button type="button" aria-current={view === "packing" ? "page" : undefined} onClick={() => view !== "packing" && navigate("packing")}>行李清單</button>
         </nav>
       </header>
       {failed && <aside className="offline-notice" aria-label="資料連線狀態" aria-live="polite">
@@ -200,6 +202,8 @@ function App() {
       </aside>}
       {!ready ? <main className="page"><div className="loading-card">正在讀取使用設定…</div></main> : view === "shopping" ? (
         <ShoppingPage key={pageKey} snapshot={snapshot} onLoadFailure={handleLoadFailure} />
+      ) : view === "packing" ? (
+        <PackingPage key={pageKey} snapshot={snapshot} onLoadFailure={handleLoadFailure} />
       ) : (
         <TripPage key={pageKey} snapshot={snapshot} onLoadFailure={handleLoadFailure} />
       )}
@@ -216,8 +220,8 @@ function App() {
           </section>
           <p>{saved
             ? `離線版本保存時間：${new Date(saved.savedAt).toLocaleString("zh-TW")}`
-            : "出發前先保存，斷網後仍可查看行程、筆記圖片與購物清單。"}</p>
-          {snapshot && <p>離線內容不會自動更新；購買進度仍可勾選，外部地圖與導航需網路。</p>}
+            : "出發前先保存，斷網後仍可查看行程、筆記圖片、購物與行李清單。"}</p>
+          {snapshot && <p>離線內容不會自動更新；購物與行李進度仍可勾選，外部地圖與導航需網路。</p>}
           {failed && !snapshot && saved && <p>線上資料讀取失敗，可重試或查看已保存版本。</p>}
           <p role="status" aria-live="polite">{message}</p>
           <div className="offline-actions">

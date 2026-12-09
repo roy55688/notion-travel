@@ -1,3 +1,3 @@
 export function getView(pathname = "/") {
-  return /^\/shopping\/?$/.test(pathname) ? "shopping" : "trips";
+  return /^\/packing\/?$/.test(pathname) ? "packing" : /^\/shopping\/?$/.test(pathname) ? "shopping" : "trips";
 }

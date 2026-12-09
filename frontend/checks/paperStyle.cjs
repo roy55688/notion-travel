@@ -35,7 +35,7 @@ async function check() {
         assert.equal(await page.locator(".travel-illustration").count(), 0, "No mobile cover illustration");
         assert.equal(await page.locator(".page--trips .hero").count(), 0, "No mobile decorative title");
         const bounds = await page.locator(".card-summary").first().boundingBox();
-        assert.ok(bounds.y < 366, `First mobile itinerary must be near the top: ${bounds.y}`);
+        assert.ok(bounds.y < (await page.locator(".site-header").boundingBox()).height + 284, `First mobile itinerary must be near the top: ${bounds.y}`);
       } else {
         await first.click();
         await page.locator(".content-image").evaluate(image => image.decode());

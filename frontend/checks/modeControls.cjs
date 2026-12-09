@@ -44,9 +44,9 @@ async function check() {
       assert.equal(main.y, header.y + header.height, "No persistent toolbar may occupy the space above main content");
       assert.ok((await page.locator(".site-brand").boundingBox()).height >= 44, "Status shortcut must remain easy to tap");
       if (device === "mobile") {
-        assert.equal(header.height, 82);
+        assert.ok(header.height >= 112 && header.height <= 120, "Mobile header has a brand row and three navigation tabs");
         const firstCard = await page.locator(".card-summary").first().boundingBox();
-        assert.ok(firstCard.y < 366, `First itinerary starts at ${firstCard.y}px`);
+        assert.ok(firstCard.y < header.height + 284, `First itinerary starts at ${firstCard.y}px`);
       }
       await page.screenshot({ path: path.join(output, `${device}-online.png`) });
 

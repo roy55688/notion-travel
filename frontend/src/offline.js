@@ -26,6 +26,7 @@ export async function readSnapshot() {
   if (!response) return null;
   const snapshot = await response.json();
   if (!Array.isArray(snapshot.trips) || (snapshot.shopping !== null && !Array.isArray(snapshot.shopping)) ||
+      (snapshot.packing != null && !Array.isArray(snapshot.packing)) ||
       !snapshot.notes || !snapshot.cacheName?.startsWith(DOWNLOAD_PREFIX) || !Number.isFinite(Date.parse(snapshot.savedAt))) {
     throw new Error("離線版本格式不正確，請清除後重新下載。");
   }
@@ -118,8 +119,9 @@ export async function saveSnapshot(onProgress) {
 
     const trips = await fetchJson(`/.netlify/functions/notion?refresh=${Date.now()}`);
     const shopping = await fetchJson(`/.netlify/functions/shopping?refresh=${Date.now()}`);
+    const packing = await fetchJson(`/.netlify/functions/packing?refresh=${Date.now()}`);
     const tripTitle = await fetchTripTitle();
-    if (!Array.isArray(trips) || (shopping !== null && !Array.isArray(shopping))) throw new Error("清單格式不正確");
+    if (!Array.isArray(trips) || (shopping !== null && !Array.isArray(shopping)) || (packing !== null && !Array.isArray(packing))) throw new Error("清單格式不正確");
     const notes = {};
     let imageCount = 0;
     for (const [index, item] of trips.entries()) {
@@ -142,7 +144,7 @@ export async function saveSnapshot(onProgress) {
       // Space out page requests, each of which reads both page metadata and blocks from Notion.
       if (index + 1 < trips.length) await new Promise(resolve => setTimeout(resolve, 750));
     }
-    const snapshot = { savedAt: new Date().toISOString(), cacheName, trips, shopping, notes, tripTitle };
+    const snapshot = { savedAt: new Date().toISOString(), cacheName, trips, shopping, packing, notes, tripTitle };
     const store = await caches.open(STORE);
     // Publish the pointer last so an interrupted download cannot replace a complete snapshot.
     await store.put(SNAPSHOT_URL, Response.json(snapshot));

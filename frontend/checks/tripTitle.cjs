@@ -26,7 +26,7 @@ async function check() {
       page.on("pageerror", error => errors.push(error.message));
       const expectTitle = async value => {
         await page.waitForFunction(expected => document.querySelector(".site-brand-title")?.textContent === expected, value);
-        assert.equal(await page.title(), `${value}｜旅行行程與購物清單`);
+        assert.equal(await page.title(), `${value}｜旅行行程、購物與行李清單`);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       };
       await page.goto(origin);

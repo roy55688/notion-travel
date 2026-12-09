@@ -22,8 +22,9 @@ export function loadList(kind, { refresh = false } = {}) {
         cache: "no-store", signal: AbortSignal.timeout(30000)
       });
       if (!response.ok) throw new Error(`清單 API 回傳 ${response.status}`);
-      const data = kind === "shopping" && response.status === 204 ? null : await response.json();
-      if (!Array.isArray(data) && !(kind === "shopping" && data === null && response.status === 204)) {
+      const optional = kind === "shopping" || kind === "packing";
+      const data = optional && response.status === 204 ? null : await response.json();
+      if (!Array.isArray(data) && !(optional && data === null && response.status === 204)) {
         throw new Error("清單 API 格式不正確");
       }
       entry.data = data;
