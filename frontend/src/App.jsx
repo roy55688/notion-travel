@@ -187,7 +187,7 @@ function App() {
       <header className="site-header">
         <button type="button" className="site-brand" data-source={sourceState} aria-label={`${siteTitle}，資料來源：${sourceLabel}，開啟資料與離線設定`} aria-controls="offline-settings" title="開啟資料與離線設定" onClick={openOfflineSettings}>
           <span className="site-brand-mark" aria-hidden="true">旅</span>
-          <span className="site-brand-copy"><span className="site-brand-title">{siteTitle}</span><small className="brand-source" aria-live="polite"><span className="source-dot" aria-hidden="true" />{sourceLabel}<span className="source-chevron" aria-hidden="true" /></small></span>
+          <span className="site-brand-copy"><span className="site-brand-title" title={siteTitle}>{siteTitle}</span><small className="brand-source" aria-live="polite"><span className="source-dot" aria-hidden="true" />{sourceLabel}<span className="source-chevron" aria-hidden="true" /></small></span>
         </button>
         <nav className="site-nav" aria-label="主要功能">
           <button type="button" aria-current={view === "trips" ? "page" : undefined} onClick={() => view !== "trips" && navigate("trips")}>行程清單</button>
