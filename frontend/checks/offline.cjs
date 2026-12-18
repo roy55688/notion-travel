@@ -43,9 +43,13 @@ async function check() {
         if (!shoppingEnabled) { res.writeHead(204); res.end(); return; }
         res.end(JSON.stringify([{ id: "s", name: `Shopping v${version}`, description: "Buy this", storeType: "日用品" }]));
       } else if (url.pathname.endsWith("/packing")) { res.writeHead(204); res.end(); }
+      else if (url.searchParams.has("child")) res.end(JSON.stringify({ content: [
+        { type: "image", url: imageUrl, caption: "Nested photo" }
+      ] }));
       else res.end(JSON.stringify({ content: [
         { type: "paragraph", text: `Note ${url.searchParams.get("id")} v${version}` },
-        { type: "image", url: imageUrl, caption: "Saved image" }
+        { type: "image", url: imageUrl, caption: "Saved image" },
+        { type: "toggle", text: "交通方式", handle: "transport" }
       ] }));
       return;
     }
@@ -106,6 +110,8 @@ async function check() {
     const first = await readSaved();
     assert.equal(first.trips.length, 2);
     assert.deepEqual(Object.keys(first.notes).sort(), ["a", "b"]);
+    assert.ok(first.notes.b[2].children[0].url.startsWith("/__offline__/image/"));
+    assert.equal(first.notes.b[2].handle, undefined);
     assert.ok(first.notes.b[1].url.startsWith("/__offline__/image/"));
     assert.ok(requests.some(url => url.includes("download=")), "Download must bypass the note CDN cache");
     workerVersion = 2;
@@ -130,13 +136,15 @@ async function check() {
     assert.equal(await page.evaluate(() => navigator.onLine), true, "Weak-network case must still report online");
     await page.getByRole("button", { name: "Trip b v1", exact: true }).click();
     await page.getByText("Note b v1", { exact: true }).waitFor();
+    await page.getByText("交通方式", { exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('img[alt="Nested photo"]')?.naturalWidth > 0);
     await page.waitForFunction(() => document.querySelector(".content-image")?.naturalWidth > 0);
     await page.reload({ waitUntil: "load", timeout: 5000 });
     await page.getByRole("button", { name: "Trip b v1", exact: true }).waitFor();
     await context.setOffline(true);
     await context.setOffline(false);
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
-    await page.getByRole("button", { name: /購物清單/ }).click();
+    await page.getByRole("button", { name: /^購物$/ }).click();
     await page.getByRole("link", { name: /Shopping v1/ }).waitFor();
     assert.deepEqual(networkRequests.slice(beforeOffline).filter(url => url !== "/sw.js"), [], "Saved mode must not wait for navigation, assets or APIs even when navigator.onLine is true");
     stallNetwork = false;
@@ -174,7 +182,7 @@ async function check() {
     await page.locator(".date-tabs button").first().click();
     await page.getByRole("button", { name: "Trip a v1", exact: true }).click();
     await page.getByText("Note a v1", { exact: true }).waitFor();
-    await page.getByRole("button", { name: /購物清單/ }).click();
+    await page.getByRole("button", { name: /^購物$/ }).click();
     await page.getByRole("link", { name: /Shopping v1/ }).waitFor();
     await page.reload();
     await page.getByRole("link", { name: /Shopping v1/ }).waitFor();
@@ -235,7 +243,7 @@ async function check() {
     await page.getByRole("button", { name: "Trip a v2", exact: true }).waitFor();
     await page.getByRole("button", { name: "Trip a v2", exact: true }).click();
     await page.waitForFunction(() => document.querySelector(".content-image")?.naturalWidth > 0);
-    await page.getByRole("button", { name: /購物清單/ }).click();
+    await page.getByRole("button", { name: /^購物$/ }).click();
     await page.getByText(/購買清單尚未啟用/).waitFor();
     await openOffline();
     await page.getByRole("button", { name: "清除離線資料", exact: true }).click();

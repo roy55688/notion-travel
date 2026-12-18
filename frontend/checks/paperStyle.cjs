@@ -52,7 +52,7 @@ async function check() {
       await page.locator(".image-modal").waitFor();
       assert.equal(await page.locator(".image-modal-close").evaluate(node => getComputedStyle(node).backgroundColor), "rgb(255, 251, 245)");
       await page.keyboard.press("Escape");
-      await page.getByRole("button", { name: "購物清單", exact: true }).click();
+      await page.getByRole("button", { name: "購物", exact: true }).click();
       await page.getByText("挑一款適合每天喝的焙茶，小罐裝也方便分享。", { exact: true }).waitFor();
       await page.screenshot({ path: path.join(output, `${device}-shopping.png`), fullPage: device === "desktop" });
       await page.getByRole("combobox", { name: "商店類型", exact: true }).selectOption("選物店");
@@ -118,7 +118,7 @@ async function check() {
       await page.getByRole("button", { name: "連線使用", exact: true }).click();
       await first.waitFor();
       server.scenario.shopping = "unconfigured";
-      await page.getByRole("button", { name: "購物清單", exact: true }).click();
+      await page.getByRole("button", { name: "購物", exact: true }).click();
       await page.getByText("購買清單尚未啟用，完成 README 的選用設定後即可使用。", { exact: true }).waitFor();
       server.scenario.shopping = "normal";
       assert.deepEqual(errors, [], `${device}: browser errors`);

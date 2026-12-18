@@ -190,9 +190,9 @@ function App() {
           <span className="site-brand-copy"><span className="site-brand-title" title={siteTitle}>{siteTitle}</span><small className="brand-source" aria-live="polite"><span className="source-dot" aria-hidden="true" />{sourceLabel}<span className="source-chevron" aria-hidden="true" /></small></span>
         </button>
         <nav className="site-nav" aria-label="主要功能">
-          <button type="button" aria-current={view === "trips" ? "page" : undefined} onClick={() => view !== "trips" && navigate("trips")}>行程清單</button>
-          <button type="button" aria-current={view === "shopping" ? "page" : undefined} onClick={() => view !== "shopping" && navigate("shopping")}>購物清單</button>
-          <button type="button" aria-current={view === "packing" ? "page" : undefined} onClick={() => view !== "packing" && navigate("packing")}>行李清單</button>
+          <button type="button" aria-current={view === "trips" ? "page" : undefined} onClick={() => view !== "trips" && navigate("trips")}>行程</button>
+          <button type="button" aria-current={view === "shopping" ? "page" : undefined} onClick={() => view !== "shopping" && navigate("shopping")}>購物</button>
+          <button type="button" aria-current={view === "packing" ? "page" : undefined} onClick={() => view !== "packing" && navigate("packing")}>行李</button>
         </nav>
       </header>
       {failed && <aside className="offline-notice" aria-label="資料連線狀態" aria-live="polite">

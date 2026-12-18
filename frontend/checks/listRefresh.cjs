@@ -54,20 +54,20 @@ async function check() {
       const waitIdle = () => page.waitForFunction(() => !document.querySelector('[aria-busy="true"]') && document.querySelector('.pull-refresh-status')?.hidden);
       const go = async name => {
         await page.getByRole("button", { name, exact: true }).click();
-        await page.waitForFunction(view => document.body.dataset.view === view, name === "行程清單" ? "trips" : "shopping");
+        await page.waitForFunction(view => document.body.dataset.view === view, name === "行程" ? "trips" : "shopping");
         await waitIdle();
       };
       await page.goto(origin);
       await page.locator(".card-title").filter({ hasText: "第一天 v1" }).waitFor();
       await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
       const before = { ...counts };
-      await go("購物清單");
+      await go("購物");
       await page.locator(".shopping-card-title").filter({ hasText: "購物 v1" }).waitFor();
       assert.equal(counts.shopping, before.shopping + 1);
       const loaded = { ...counts };
-      for (let i = 0; i < 3; i++) { await go("行程清單"); await go("購物清單"); }
+      for (let i = 0; i < 3; i++) { await go("行程"); await go("購物"); }
       assert.deepEqual(counts, loaded, "Switching views must not refetch lists or eager-load notes");
-      await go("行程清單");
+      await go("行程");
       assert.equal(await page.locator(".trip-refresh-toolbar").count(), width > 760 ? 1 : 0);
       assert.equal(await page.locator(".pull-refresh-status").isVisible(), false);
       await page.locator(".date-tabs button").nth(1).click();
@@ -153,7 +153,7 @@ async function check() {
       assert.equal(await page.locator(".date-tabs .active").count(), 1);
       assert.equal(await page.locator(".card-title").count(), 1, "Deleted selected date must fall back to a valid date");
 
-      await go("購物清單");
+      await go("購物");
       server.scenario.shoppingItems = [{ ...shopping[0], name: "購物 v2" }];
       await top();
       const shoppingCount = counts.shopping;
@@ -178,8 +178,8 @@ async function check() {
       server.scenario.shoppingItems = [{ ...shopping[0], name: "購物 v4" }];
       const duringSwitch = counts.shopping;
       await top(); await pull();
-      await go("行程清單");
-      await go("購物清單");
+      await go("行程");
+      await go("購物");
       await page.getByRole("button", { name: /^全部/ }).click();
       await page.locator(".shopping-card-title").filter({ hasText: "購物 v4" }).waitFor();
       assert.equal(counts.shopping, duringSwitch + 1);
@@ -187,7 +187,7 @@ async function check() {
       await page.screenshot({ path: path.join(output, `shopping-${width}.png`) });
 
       const cached = { ...counts };
-      await go("行程清單"); await go("購物清單");
+      await go("行程"); await go("購物");
       assert.deepEqual(counts, cached);
       await page.reload();
       await waitIdle();
@@ -211,7 +211,7 @@ async function check() {
       assert.equal(await page.getByRole("combobox", { name: "擁有者", exact: true }).isEnabled(), true);
       const offline = { ...counts };
       await top(); await pull();
-      await go("行程清單");
+      await go("行程");
       await top(); await pull();
       assert.deepEqual(counts, offline);
       assert.equal(await page.locator(".pull-refresh-status").isVisible(), false);

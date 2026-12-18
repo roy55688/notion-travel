@@ -1,3 +1,4 @@
+import { expandNote } from "./noteChildren.js";
 import { fetchTripTitle } from "./tripTitle.js";
 
 const STORE = "notion-travel-offline-v1";
@@ -129,8 +130,7 @@ export async function saveSnapshot(onProgress) {
       const params = new URLSearchParams({ id: item.id, edited: item.lastEditedTime || "", download: cacheName });
       const data = await fetchJson(`/.netlify/functions/page?${params}`);
       const content = Array.isArray(data) ? data : data.content;
-      for (const block of content) {
-        if (block.type !== "image" || !block.url) continue;
+      await expandNote(content, item.id, cacheName, async block => {
         const url = `/__offline__/image/${cacheName}/${imageCount++}`;
         const image = await fetch(block.url, {
           mode: "no-cors", credentials: "omit", cache: "reload", signal: AbortSignal.timeout(30000)
@@ -139,7 +139,7 @@ export async function saveSnapshot(onProgress) {
         await cache.put(url, image);
         await verifyImage(url);
         block.url = url;
-      }
+      });
       notes[item.id] = content;
       // Space out page requests, each of which reads both page metadata and blocks from Notion.
       if (index + 1 < trips.length) await new Promise(resolve => setTimeout(resolve, 750));

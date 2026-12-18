@@ -58,5 +58,5 @@ test("下載筆記包含後續分頁並停用 CDN 快取", async t => {
   assert.equal(response.statusCode, 200);
   assert.deepEqual(JSON.parse(response.body).content.map(block => block.text), ["第一頁", "第二頁"]);
   assert.equal(response.headers["Netlify-CDN-Cache-Control"], "no-store");
-  assert.equal(response.headers["Netlify-Vary"], "query=id|edited|download");
+  assert.equal(response.headers["Netlify-Vary"], "query=id|edited|download|child");
 });

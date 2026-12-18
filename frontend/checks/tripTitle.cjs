@@ -32,7 +32,7 @@ async function check() {
       await page.goto(origin);
       await expectTitle(title);
       await page.screenshot({ path: path.join(output, `title-${width}.png`) });
-      await page.getByRole("button", { name: "購物清單", exact: true }).click();
+      await page.getByRole("button", { name: "購物", exact: true }).click();
       await expectTitle(title);
       await page.reload();
       await expectTitle(title);

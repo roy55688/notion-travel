@@ -44,7 +44,15 @@ async function check() {
       assert.equal(main.y, header.y + header.height, "No persistent toolbar may occupy the space above main content");
       assert.ok((await page.locator(".site-brand").boundingBox()).height >= 44, "Status shortcut must remain easy to tap");
       if (device === "mobile") {
-        assert.ok(header.height >= 112 && header.height <= 120, "Mobile header has a brand row and three navigation tabs");
+        const tabs = page.locator(".site-nav button");
+        assert.deepEqual(await tabs.allTextContents(), ["行程", "購物", "行李"]);
+        const brand = await page.locator(".site-brand").boundingBox();
+        for (const tab of await tabs.all()) {
+          const bounds = await tab.boundingBox();
+          assert.ok(bounds.width >= 44 && bounds.height >= 44);
+          assert.ok(bounds.x >= brand.x + brand.width && bounds.x + bounds.width <= viewport.width);
+          assert.ok(bounds.y < brand.y + brand.height && bounds.y + bounds.height > brand.y);
+        }
         const firstCard = await page.locator(".card-summary").first().boundingBox();
         assert.ok(firstCard.y < header.height + 284, `First itinerary starts at ${firstCard.y}px`);
       }
@@ -74,7 +82,7 @@ async function check() {
       await source("offline").waitFor();
       await openSettings();
       assert.equal(await page.getByRole("button", { name: "離線使用", exact: true }).getAttribute("aria-pressed"), "true");
-      await page.getByRole("button", { name: "購物清單", exact: true }).click();
+      await page.getByRole("button", { name: "購物", exact: true }).click();
       await page.getByRole("checkbox", { name: "已購買：帶一罐宇治焙茶回家", exact: true }).click();
       await page.getByRole("group", { name: "購買狀態篩選" }).getByRole("button", { name: /^已購買/ }).click();
       assert.equal(await page.getByRole("checkbox").first().isChecked(), true);
@@ -85,7 +93,7 @@ async function check() {
       await openSettings();
       await page.getByRole("button", { name: "連線使用", exact: true }).click();
       await source("online").waitFor();
-      await page.getByRole("button", { name: "行程清單", exact: true }).click();
+      await page.getByRole("button", { name: "行程", exact: true }).click();
       await first.waitFor();
 
       // HTTP failures retain a visible recovery action; fallback is still an offline data source.

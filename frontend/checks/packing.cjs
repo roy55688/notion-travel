@@ -73,9 +73,9 @@ async function check() {
       assert.equal(await checkbox("護照").isChecked(), true);
 
       const cachedRequests = requests.filter(url => url.includes("/packing")).length;
-      await page.getByRole("navigation").getByRole("button", { name: "購物清單", exact: true }).click();
+      await page.getByRole("navigation").getByRole("button", { name: "購物", exact: true }).click();
       await page.locator(".shopping-card").first().waitFor();
-      await page.getByRole("navigation").getByRole("button", { name: "行李清單", exact: true }).click();
+      await page.getByRole("navigation").getByRole("button", { name: "行李", exact: true }).click();
       await waitList();
       assert.equal(requests.filter(url => url.includes("/packing")).length, cachedRequests);
       await page.goBack();
@@ -185,7 +185,7 @@ async function check() {
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `No overflow at ${width}px`);
         const brand = await page.locator(".site-brand").boundingBox();
         const nav = await page.locator(".site-nav").boundingBox();
-        if (width <= 760) assert.ok(nav.y >= brand.y + brand.height, "Mobile tabs must not collide with brand");
+        if (width <= 760) assert.ok(nav.x >= brand.x + brand.width || nav.y >= brand.y + brand.height, "Mobile tabs must not collide with brand");
       }
       await page.setViewportSize({ width: mobile ? 390 : 1440, height: 844 });
       await page.evaluate(() => window.scrollTo(0, 0));
@@ -227,7 +227,7 @@ async function check() {
       assert.equal(savedBefore, fixture.length + 1);
       await page.reload();
       await page.getByText("這份離線版本尚未包含行李清單", { exact: false }).waitFor();
-      await page.getByRole("navigation").getByRole("button", { name: "購物清單", exact: true }).click();
+      await page.getByRole("navigation").getByRole("button", { name: "購物", exact: true }).click();
       await page.locator(".shopping-card").first().waitFor();
       await context.setOffline(false);
       await openSettings();

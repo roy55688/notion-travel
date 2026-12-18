@@ -1,3 +1,4 @@
+import NotionContent from "./NotionContent.jsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cachePage, getCachedPage } from "./pageCache.js";
@@ -299,29 +300,15 @@ function TripPage({ snapshot = null, onLoadFailure }) {
         <p className="note">這個項目目前沒有筆記內容</p>
       )}
 
-      {!detailLoading && pageContent.map((block, index) => {
-        if (block.type === "paragraph") {
-          return block.text ? <p key={index} className="paragraph">{block.text}</p> : null;
-        }
-
-        if (block.type === "image" && block.url) {
-          return (
-            <figure key={index} className="image-block">
-              <button
-                type="button"
-                className="image-button"
-                aria-label={block.caption || "放大筆記圖片"}
-                onClick={() => setPreviewImage(block)}
-              >
-                <img src={block.url} alt={block.caption || ""} className="content-image" />
-              </button>
-              {block.caption && <figcaption>{block.caption}</figcaption>}
-            </figure>
-          );
-        }
-
-        return null;
-      })}
+      {!detailLoading && pageContent.length > 0 && (
+        <NotionContent
+          key={selectedItem.id}
+          blocks={pageContent}
+          pageId={selectedItem.id}
+          offline={Boolean(snapshot)}
+          onPreview={setPreviewImage}
+        />
+      )}
     </>
   );
 

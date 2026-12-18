@@ -1,0 +1,21 @@
+.notion-content { font-size: 14px; line-height: 1.8; overflow-wrap: anywhere; white-space: pre-wrap; }
+.notion-content .paragraph { margin: 8px 0; color: inherit; white-space: inherit; }
+.notion-content :is(h3,h4,h5) { margin: 16px 0 6px; font-size: inherit; }
+.notion-content .block-heading_1 { font-size: 20px; font-weight: 650; }
+.notion-content .block-heading_2 { font-size: 18px; font-weight: 650; }
+.notion-content .block-heading_3 { font-size: 16px; font-weight: 650; }
+.notion-content :is(ul,ol) { margin: 6px 0; padding-left: 1.55em; }
+.notion-content a { color: var(--accent); font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.notion-content code { background: var(--tint); padding: 2px 4px; border-radius: 3px; }
+.notion-content hr { margin: 16px 0; border: none; border-top: 1px solid var(--line); }
+.notion-content blockquote { margin: 12px 0; padding-left: 12px; border-left: 3px solid var(--accent); }
+.block-callout { background: var(--tint); border-radius: 6px; margin: 12px 0; }
+.note-callout { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 9px; padding: 12px; border-radius: 6px; }
+.notion-content summary { cursor: pointer; min-height: 44px; padding: 9px 0; font-weight: 600; }
+.notion-content summary::marker { color: var(--accent); }
+.note-children { padding-left: min(4%, 16px); font-size: 14px; font-weight: 400; }
+.notion-content li > .note-children { padding-left: 0; }
+.note-table { overflow-x: auto; margin: 12px 0; }
+.note-table table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.note-table :is(th,td) { min-width: 6em; padding: 8px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+.note-table th { background: var(--tint); }

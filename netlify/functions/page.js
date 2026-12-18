@@ -1,33 +1,5 @@
-import { fetchNotionResults } from "../lib/notion.js";
-
-function getPlainText(richText = []) {
-  return richText.map(t => t.plain_text || "").join("");
-}
-
-function convertBlock(block) {
-  if (block.type === "paragraph") {
-    return {
-      type: "paragraph",
-      text: getPlainText(block.paragraph?.rich_text)
-    };
-  }
-
-  if (block.type === "image") {
-    const image = block.image;
-
-    return {
-      type: "image",
-      url: image.type === "external"
-        ? image.external?.url
-        : image.file?.url,
-      caption: getPlainText(image.caption)
-    };
-  }
-
-  return {
-    type: block.type
-  };
-}
+import { fetchNotion, fetchNotionResults } from "../lib/notion.js";
+import { convertBlocks, readHandle } from "../lib/notionBlocks.js";
 
 function normalizeNotionId(value = "") {
   return value.replaceAll("-", "").toLowerCase();
@@ -59,43 +31,44 @@ export async function handler(event) {
     "Notion-Version": "2022-06-28"
   };
 
-  const pageResponse = await fetch(`https://api.notion.com/v1/pages/${pageId}`, {
-    headers
-  });
+  const context = [databaseId, pageId, token];
+  const handle = event.queryStringParameters?.child;
+  const child = handle && readHandle(handle, context);
+  if (handle && !child) return errorResponse(403, "筆記連結已失效，請重新載入行程");
 
-  if (!pageResponse.ok) {
-    return errorResponse(404, "找不到行程內容");
-  }
+  if (!child) {
+    const pageResponse = await fetchNotion(`https://api.notion.com/v1/pages/${pageId}`, {
+      headers
+    });
 
-  const page = await pageResponse.json();
+    if (!pageResponse.ok) {
+      return errorResponse(404, "找不到行程內容");
+    }
 
-  if (normalizeNotionId(page?.parent?.database_id) !== databaseId) {
-    return errorResponse(404, "找不到行程內容");
+    const page = await pageResponse.json();
+
+    if (normalizeNotionId(page?.parent?.database_id) !== databaseId) {
+      return errorResponse(404, "找不到行程內容");
+    }
   }
 
   let blocks;
   try {
-    blocks = await fetchNotionResults(`https://api.notion.com/v1/blocks/${pageId}/children`, {
+    blocks = await fetchNotionResults(`https://api.notion.com/v1/blocks/${child?.id || pageId}/children`, {
       method: "GET", headers
     });
   } catch {
     return errorResponse(502, "行程內容載入失敗");
   }
-  const content = blocks
-    .map(convertBlock)
-    .filter(block => {
-      if (block.type === "paragraph") return block.text;
-      if (block.type === "image") return block.url;
-      return false;
-    });
+  const content = convertBlocks(blocks, context, child?.depth || 0);
 
   return {
     statusCode: 200,
     headers: {
-      "Netlify-CDN-Cache-Control": event.queryStringParameters?.download
+      "Netlify-CDN-Cache-Control": child || event.queryStringParameters?.download
         ? "no-store"
         : "public, durable, max-age=300, stale-while-revalidate=60",
-      "Netlify-Vary": "query=id|edited|download",
+      "Netlify-Vary": "query=id|edited|download|child",
       "Cache-Control": "public, max-age=0, must-revalidate"
     },
     body: JSON.stringify({
